@@ -9,7 +9,7 @@ import { useAuth } from "./useAuth.js";
     <MenuItem onClick={logout}>خروج</MenuItem>
 
   کار می‌کند: توکن را در سرور باطل و در مرورگر پاک می‌کند (AuthProvider)
-  و کاربر را به صفحه ورود می‌برد.
+  و کاربر در صفحه کاوش پروژه‌ها می‌ماند.
 */
 export function useLogout() {
   const { logout } = useAuth();
@@ -17,6 +17,6 @@ export function useLogout() {
 
   return useCallback(() => {
     logout();
-    navigate("/login", { replace: true });
+    navigate("/explore", { replace: true });
   }, [logout, navigate]);
 }

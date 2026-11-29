@@ -1,23 +1,15 @@
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
 
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-
+// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Proxy backend requests
+    // درخواست‌های /api را به بک‌اند محلی می‌فرستد؛ نیازی به تنظیم CORS در بک‌اند نیست
     proxy: {
-      // API requests
-      "/api": {
-        target: "http://127.0.0.1:8000",
-        changeOrigin: true,
-      },
-
-      // Profile images and uploaded media
-      "/media": {
-        target: "http://127.0.0.1:8000",
-        changeOrigin: true,
-      },
+      '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      // عکس‌های پروفایل که بک‌اند در /media سرو می‌کند
+      '/media': { target: 'http://127.0.0.1:8000', changeOrigin: true },
     },
   },
-});
+})
