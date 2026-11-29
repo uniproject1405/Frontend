@@ -1,152 +1,151 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { Avatar, Badge, Box, Button, Container, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Typography } from '@mui/material';
-import SendOutlinedIcon from '@mui/icons-material/SendOutlined';
-import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
-import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
-import LogoutIcon from '@mui/icons-material/Logout';
-import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
-import TribeLogo from './TribeLogo';
-import SiteLink from './SiteLink';
-import { LOGIN_PATH, PROFILE_KEY, getProfile } from '../services/currentUser';
-import { useNotifications, markAllRead, markRead } from '../services/notificationService';
-import { useChatList } from '../services/chatService';
-import NotificationRow from './NotificationRow';
+import { useState } from "react";
+import {
+  Box,
+  Container,
+  Divider,
+  Drawer,
+  IconButton,
+  List,
+  ListItemButton,
+  ListItemText,
+  Stack,
+  Typography,
+} from "@mui/material";
+import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import currentUser from "../services/currentUser";
 
-import { useMyStats } from '../services/membershipService';
-import { useStoredJson } from '../services/store';
-import { fa, faCount } from '../utils/fa';
-import { useAuth } from '../hooks/useAuth.js';
-import { useLogout } from '../hooks/useLogout.js';
-
-const NAVY = '#071739';
-
-const NAV = [
-  ['کاوش پروژه‌ها', '/explore'],
-  ['گفت‌وگو و مذاکره', '/chat'],
-  ['یافتن افراد', null],
-  ['تبادل مهارت', null],
-  ['راهنمای استفاده', null],
-];
-
-const filled = { bgcolor: NAVY, textTransform: 'none', '&:hover': { bgcolor: '#0E2452' } };
-
-const EMPTY = {};
-
-// Bell (notification popover) + avatar menu for signed-in users
-function UserMenu() {
-  const [bell, setBell] = useState(null);
-  const [anchor, setAnchor] = useState(null);
-  const logout = useLogout();
-  const navigate = useNavigate();
-  const stats = useMyStats();
-  const { items: notes, unread } = useNotifications();
-  const { totalUnread: chatUnread } = useChatList();
-  useStoredJson(PROFILE_KEY, EMPTY); // re-render when the profile name changes
-
-  const profile = getProfile();
-  const closeBell = () => setBell(null);
-  const close = () => setAnchor(null);
-  const go = (to) => () => { close(); navigate(to); };
-  const item = (to, Icon, label, note) => (
-    <MenuItem onClick={go(to)}>
-      <ListItemIcon><Icon fontSize="small" /></ListItemIcon>
-      <ListItemText primary={label} secondary={note} slotProps={{ secondary: { sx: { whiteSpace: 'normal' } } }} />
-    </MenuItem>
-  );
-  return (
-    <>
-      <IconButton onClick={() => navigate('/chat')} aria-label="گفت‌وگو و مذاکره" sx={{ color: '#4B6382' }}>
-        <Badge badgeContent={faCount(chatUnread)} invisible={!chatUnread} color="primary">
-          <ForumOutlinedIcon />
-        </Badge>
-      </IconButton>
-      <IconButton onClick={(e) => setBell(e.currentTarget)} aria-label="اعلان‌ها" sx={{ color: '#4B6382' }}>
-        <Badge badgeContent={faCount(unread)} invisible={!unread} color="error">
-          <NotificationsNoneIcon />
-        </Badge>
-      </IconButton>
-
-      <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="منوی کاربر" size="small">
-        <Avatar sx={{ width: 36, height: 36, fontSize: 14, bgcolor: '#E3C39D', color: NAVY }}>
-          {profile.name.trim()[0]}
-        </Avatar>
-      </IconButton>
-
-      <Menu anchorEl={bell} open={Boolean(bell)} onClose={closeBell} slotProps={{ paper: { sx: { width: 360, maxWidth: 'calc(100vw - 24px)' } } }}>
-        <Box sx={{ px: 2, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography sx={{ fontWeight: 700 }}>اعلان‌ها</Typography>
-          <Button size="small" disabled={unread === 0} onClick={markAllRead}>خواندن همه</Button>
-        </Box>
-        <Divider />
-        {notes.length === 0 && <Typography color="text.secondary" sx={{ p: 2 }}>اعلان تازه‌ای ندارید</Typography>}
-        {notes.slice(0, 5).map((n) => (
-          <NotificationRow key={n.id} item={n} dense onOpen={(x) => { markRead(x.id); closeBell(); navigate(x.link || '/my-projects'); }} />
-        ))}
-        <Divider />
-        <MenuItem onClick={() => { closeBell(); navigate('/notifications'); }} sx={{ justifyContent: 'center', fontWeight: 600 }}>
-          مشاهده همه اعلان‌ها
-        </MenuItem>
-      </Menu>
-
-      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close} slotProps={{ paper: { sx: { width: 260, maxWidth: 'calc(100vw - 24px)' } } }}>
-        <Box sx={{ px: 2, py: 1.5 }}>
-          <Typography sx={{ fontWeight: 700, wordBreak: 'break-word' }}>{profile.name}</Typography>
-          {profile.headline && <Typography variant="body2" color="text.secondary">{profile.headline}</Typography>}
-        </Box>
-        <Divider />
-        {item('/my-projects', FolderOpenOutlinedIcon, 'پروژه‌های من', stats.toReview > 0 ? `${fa(stats.toReview)} درخواست برای بررسی` : '')}
-        {item('/my-projects?tab=requests', SendOutlinedIcon, 'درخواست‌های ارسالی', stats.waiting > 0 ? `${fa(stats.waiting)} در انتظار` : '')}
-        {item('/chat', ForumOutlinedIcon, 'گفت‌وگو و مذاکره', chatUnread > 0 ? `${fa(chatUnread)} پیام جدید` : '')}
-        {item('/profile', PersonOutlineIcon, 'پروفایل')}
-
-        <Divider />
-        <MenuItem onClick={() => { close(); logout(); }}>
-          <ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
-          خروج
-        </MenuItem>
-      </Menu>
-    </>
-  );
-}
+const NAV_ITEMS = ["پروژه‌ها", "پیدا کردن هم‌تیمی", "تبادل مهارت", "درخواست‌های من"];
+const ACTIVE = "درخواست‌های من";
 
 export default function SiteHeader() {
-  const { isAuthenticated } = useAuth();
+  const userName = currentUser?.name || "کاربر";
+  const [open, setOpen] = useState(false);
+
   return (
-    <Box component="header" sx={{ bgcolor: '#fff', borderBottom: '1px solid #E3E8EF' }}>
+    <Box
+      component="header"
+      sx={{ bgcolor: "#fff", borderBottom: "1px solid #E2E7EC", width: "100%", position: "sticky", top: 0, zIndex: 10 }}
+    >
       <Container
-        maxWidth="lg"
-        sx={{ py: 0.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'nowrap' }}
+        maxWidth={false}
+        sx={{
+          maxWidth: 1360,
+          minHeight: { xs: 64, md: 76 },
+          px: { xs: 2, sm: 3, md: 5 },
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: { xs: 1, md: 2 },
+        }}
       >
-        <Box component={Link} to="/" aria-label="صفحه اصلی Tribe" sx={{ textDecoration: 'none' }}>
-          <TribeLogo height={64} />
+        {/* لوگو — اول در DOM → سمت راست */}
+        <Box component="a" href="/" aria-label="Tribe" sx={{ display: "inline-flex", flexShrink: 0 }}>
+          <Box
+            component="img"
+            src="/tribe-logo-primary.svg"
+            alt="Tribe"
+            sx={{ height: { xs: 38, md: 48 }, width: "auto", display: "block" }}
+          />
         </Box>
 
-        <Stack direction="row" spacing={3} sx={{ alignItems: 'center', display: { xs: 'none', md: 'flex' } }}>
-          {NAV.map(([label, to]) => <SiteLink key={label} label={label} to={to} sx={{ fontSize: 15 }} />)}
+        {/* منو (از md به بالا) — بلافاصله بعد از لوگو، به سمت چپ */}
+        <Stack
+          component="nav"
+          direction="row"
+          spacing={{ md: 3, lg: 4.5 }}
+          sx={{
+            alignItems: "stretch",
+            alignSelf: "stretch",
+            display: { xs: "none", md: "flex" },
+            flex: 1,
+            justifyContent: "flex-start",
+            ms: { md: 4, lg: 7 },
+          }}
+        >
+          {NAV_ITEMS.map((label) => {
+            const active = label === ACTIVE;
+            return (
+              <Box
+                key={label}
+                component="a"
+                href="#"
+                aria-current={active ? "page" : undefined}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  color: active ? "#071739" : "#536783",
+                  fontSize: 13.5,
+                  whiteSpace: "nowrap",
+                  textDecoration: "none",
+                  borderBottom: active ? "2px solid #A68868" : "2px solid transparent",
+                  mb: "-1px",
+                  fontWeight: active ? 700 : 400,
+                  "&:hover": { color: "#071739" },
+                }}
+              >
+                {label}
+              </Box>
+            );
+          })}
         </Stack>
 
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          {isAuthenticated ? (
-            <>
-              <Button component={Link} to="/my-projects" variant="contained" sx={{ ...filled, display: { xs: 'none', sm: 'inline-flex' } }}>
-                داشبورد
-              </Button>
-              <UserMenu />
-            </>
-          ) : (
-            <>
-              <Button component={Link} to={LOGIN_PATH} sx={{ color: NAVY, fontWeight: 600, textTransform: 'none' }}>ورود</Button>
-              <Button component={Link} to="/signup" variant="contained" sx={{ ...filled, whiteSpace: 'nowrap' }}>
-                {/* Short label on phones so the button stays on one line */}
-                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>عضویت در Tribe</Box>
-                <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>عضویت</Box>
-              </Button>
-            </>
-          )}
-        </Stack>
+        {/* نام کاربر — آخر در DOM → سمت چپ */}
+        <Typography
+          sx={{
+            color: "#071739",
+            fontSize: 14,
+            fontWeight: 700,
+            whiteSpace: "nowrap",
+            display: { xs: "none", md: "block" },
+          }}
+        >
+          {userName}
+        </Typography>
+
+        {/* منوی همبرگری برای موبایل و تبلت */}
+        <IconButton
+          aria-label="باز کردن منو"
+          onClick={(e) => {
+            e.currentTarget.blur();
+            setOpen(true);
+          }}
+          sx={{ display: { xs: "inline-flex", md: "none" }, color: "#071739" }}
+        >
+          <MenuRoundedIcon />
+        </IconButton>
       </Container>
+
+      <Drawer anchor="right" open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: 280 } } }}>
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, py: 1.5 }}>
+          <Typography sx={{ fontWeight: 700, color: "#071739" }}>{userName}</Typography>
+          <IconButton aria-label="بستن منو" onClick={() => setOpen(false)} size="small">
+            <CloseRoundedIcon fontSize="small" />
+          </IconButton>
+        </Box>
+        <Divider />
+        <List sx={{ py: 1 }}>
+          {NAV_ITEMS.map((label) => {
+            const active = label === ACTIVE;
+            return (
+              <ListItemButton
+                key={label}
+                selected={active}
+                onClick={() => setOpen(false)}
+                sx={{
+                  py: 1.3,
+                  borderInlineStart: active ? "3px solid #A68868" : "3px solid transparent",
+                }}
+              >
+                <ListItemText
+                  primary={label}
+                  slotProps={{ primary: { sx: { fontSize: 14, fontWeight: active ? 700 : 400, color: "#071739" } } }}
+                />
+              </ListItemButton>
+            );
+          })}
+        </List>
+      </Drawer>
     </Box>
   );
 }
