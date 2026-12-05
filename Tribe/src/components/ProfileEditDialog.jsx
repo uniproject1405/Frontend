@@ -210,10 +210,18 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
         </DialogContent>
 
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button type="submit" variant="contained" disabled={saving} sx={{ bgcolor: NAVY, px: 3, '&:hover': { bgcolor: '#0E2452' } }}>
+          <Button onClick={onClose} disabled={saving} sx={{ color: NAVY }}>
+            انصراف
+          </Button>
+
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={saving}
+            sx={{ bgcolor: NAVY, px: 3, '&:hover': { bgcolor: '#0E2452' } }}
+          >
             {saving ? 'در حال ذخیره...' : 'ذخیره‌ی تغییرات'}
           </Button>
-          <Button onClick={onClose} disabled={saving} sx={{ color: NAVY }}>انصراف</Button>
         </DialogActions>
       </Box>
     </Dialog>
