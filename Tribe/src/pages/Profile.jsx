@@ -252,23 +252,7 @@ export default function Profile() {
       }}
     >
       <Container maxWidth="lg" sx={{ py: 3, flex: 1 }}>
-        <Button
-          component={Link}
-          to="/explore"
-          startIcon={<ArrowForwardIcon fontSize="small" />}
-          sx={{
-            color: '#4B6382',
-            px: 0,
-            mb: 2,
-            '&:hover': {
-              bgcolor: 'transparent',
-              color: NAVY,
-            },
-          }}
-        >
-          بازگشت به کاوش پروژه‌ها
-        </Button>
-
+        
         {error && <Alert severity="error">{error}</Alert>}
 
         {!p && !error && (
