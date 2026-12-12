@@ -503,10 +503,8 @@ export default function Chat() {
 
                             <Stack
                               direction="row"
-                              alignItems="center"
-                              justifyContent={isMine ? "flex-start" : "flex-end"}
                               spacing={0.5}
-                              sx={{ mt: 0.6 }}
+                              sx={{ mt: 0.6, alignItems: "center", justifyContent: isMine ? "flex-start" : "flex-end" }}
                             >
                               <Typography
                                 sx={{

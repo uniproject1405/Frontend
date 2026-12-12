@@ -330,7 +330,21 @@ export async function sendMessage(conversationId, content) {
   return newMsg;
 }
 
-export async function startOrGetConversation(recipientId, projectId = null, recipientInfo = null, projectInfo = null) {
+// One start per person+project at a time: a page that asks twice at once
+// (React re-runs effects in development) must not create two conversations.
+const startsInFlight = new Map();
+
+export function startOrGetConversation(recipientId, projectId = null, recipientInfo = null, projectInfo = null) {
+  const key = `${recipientId}|${projectId ?? ""}`;
+  if (!startsInFlight.has(key)) {
+    const start = startConversation(recipientId, projectId, recipientInfo, projectInfo)
+      .finally(() => startsInFlight.delete(key));
+    startsInFlight.set(key, start);
+  }
+  return startsInFlight.get(key);
+}
+
+async function startConversation(recipientId, projectId, recipientInfo, projectInfo) {
   if (!recipientId) return null;
 
   if (!USE_MOCK) {
@@ -355,15 +369,14 @@ export async function startOrGetConversation(recipientId, projectId = null, reci
     });
     if (existing) return existing;
 
-    const numericRecipient = Number(recipientId);
-    if (!Number.isInteger(numericRecipient) || numericRecipient <= 0) {
-      throw new Error("شروع گفت‌وگوی جدید از این صفحه نیازمند شناسه عددی کاربر در پاسخ سرور است.");
-    }
-    const numericProject = Number(projectId);
-    const body = {
-      recipient_id: numericRecipient,
-      ...(Number.isInteger(numericProject) && numericProject > 0 ? { project_id: numericProject } : {}),
+    // The API shows people and projects by their public UUID; the server accepts
+    // either that or the numeric id.
+    const asId = (value, key) => {
+      if (value == null || value === "") return {};
+      const n = Number(value);
+      return Number.isInteger(n) && n > 0 ? { [`${key}_id`]: n } : { [`${key}_public_id`]: String(value) };
     };
+    const body = { ...asId(recipientId, "recipient"), ...asId(projectId, "project") };
     const res = await request("/api/chat/conversations/", {
       method: "POST",
       body,
