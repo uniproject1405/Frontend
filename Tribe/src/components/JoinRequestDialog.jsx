@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link as RouterLink } from "react-router";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from "@mui/material";
 
 import { createJoinRequest } from "../services/membershipService";
@@ -9,17 +10,20 @@ function JoinRequestDialog({ project, open, onClose, onSent }) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [needsProfile, setNeedsProfile] = useState(false);
 
   async function send() {
     if (sending) return;
     setSending(true);
     setError("");
+    setNeedsProfile(false);
     try {
       await createJoinRequest(project.id, message);
       setMessage("");
       onSent();
     } catch (e) {
       setError(e.message || "ارسال درخواست انجام نشد. لطفاً دوباره تلاش کنید.");
+      setNeedsProfile(Boolean(e?.profileIncomplete));
     } finally {
       setSending(false);
     }
@@ -30,7 +34,21 @@ function JoinRequestDialog({ project, open, onClose, onSent }) {
       <DialogTitle sx={{ fontWeight: 700 }}>پیوستن به {project.title}</DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 1 }}>مالک پروژه درخواست شما را بررسی می‌کند.</DialogContentText>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {error && (
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            action={
+              needsProfile ? (
+                <Button color="inherit" size="small" component={RouterLink} to="/profile">
+                  تکمیل پروفایل
+                </Button>
+              ) : null
+            }
+          >
+            {error}
+          </Alert>
+        )}
         <TextField
           autoFocus
           fullWidth

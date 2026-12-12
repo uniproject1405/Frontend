@@ -4,8 +4,9 @@ import { fa } from "../utils/fa";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
-const CHAT_CONVERSATIONS_KEY = "tribe_chat_conversations";
-const CHAT_MESSAGES_KEY = "tribe_chat_messages";
+const CHAT_CONVERSATIONS_KEY = USE_MOCK ? "tribe_chat_conversations" : "tribe_api_chat_conversations";
+const CHAT_MESSAGES_KEY = USE_MOCK ? "tribe_chat_messages" : "tribe_api_chat_messages";
+const EMPTY_LIST = [];
 
 // Seed threads: [isMine, text] pairs, oldest first. Long enough to show scrolling and dates.
 // Bump SEED_VERSION when this changes so browsers that already stored the old seed reload it.
@@ -137,9 +138,9 @@ const SEED_CONVERSATIONS = THREADS.map((t) => {
   };
 });
 
-// Replace an older stored seed once, so everyone sees the longer threads.
+// Replace an older stored seed once (mock mode only), so everyone sees the longer threads.
 try {
-  if (localStorage.getItem(SEED_VERSION_KEY) !== SEED_VERSION) {
+  if (USE_MOCK && localStorage.getItem(SEED_VERSION_KEY) !== SEED_VERSION) {
     localStorage.setItem(CHAT_CONVERSATIONS_KEY, JSON.stringify(SEED_CONVERSATIONS));
     localStorage.setItem(CHAT_MESSAGES_KEY, JSON.stringify(SEED_MESSAGES));
     localStorage.setItem(SEED_VERSION_KEY, SEED_VERSION);
@@ -149,6 +150,14 @@ try {
 }
 
 function getLocalConversations() {
+  if (!USE_MOCK) {
+    try {
+      const stored = localStorage.getItem(CHAT_CONVERSATIONS_KEY);
+      return stored ? JSON.parse(stored) || [] : [];
+    } catch {
+      return [];
+    }
+  }
   try {
     const stored = localStorage.getItem(CHAT_CONVERSATIONS_KEY);
     if (!stored) {
@@ -194,17 +203,17 @@ function setLocalConversations(list) {
 function getLocalMessages(convId) {
   try {
     const stored = localStorage.getItem(CHAT_MESSAGES_KEY);
-    const all = stored ? JSON.parse(stored) : SEED_MESSAGES;
+    const all = stored ? JSON.parse(stored) : USE_MOCK ? SEED_MESSAGES : {};
     return all[convId] || all[String(convId)] || [];
   } catch {
-    return SEED_MESSAGES[convId] || [];
+    return USE_MOCK ? SEED_MESSAGES[convId] || [] : [];
   }
 }
 
 function setLocalMessages(convId, msgs) {
   try {
     const stored = localStorage.getItem(CHAT_MESSAGES_KEY);
-    const all = stored ? JSON.parse(stored) : { ...SEED_MESSAGES };
+    const all = stored ? JSON.parse(stored) : USE_MOCK ? { ...SEED_MESSAGES } : {};
     all[String(convId)] = msgs;
     all[convId] = msgs;
     localStorage.setItem(CHAT_MESSAGES_KEY, JSON.stringify(all));
@@ -218,16 +227,10 @@ export async function fetchConversations() {
   if (USE_MOCK) {
     return getLocalConversations();
   }
-  try {
-    const data = await request("/api/chat/conversations/");
-    if (Array.isArray(data)) {
-      setLocalConversations(data);
-      return data;
-    }
-  } catch {
-    /* Fallback to local store */
-  }
-  return getLocalConversations();
+  const data = await request("/api/chat/conversations/");
+  const list = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : [];
+  setLocalConversations(list);
+  return list;
 }
 
 export async function fetchMessages(conversationId) {
@@ -240,21 +243,8 @@ export async function fetchMessages(conversationId) {
     setLocalConversations(list);
     return msgs;
   }
-  try {
-    const data = await request(`/api/chat/conversations/${conversationId}/messages/`);
-    if (Array.isArray(data)) {
-      setLocalMessages(conversationId, data);
-      const list = getLocalConversations().map((c) =>
-        String(c.id) === String(conversationId) ? { ...c, unread_count: 0 } : c
-      );
-      setLocalConversations(list);
-      return data;
-    }
-  } catch {
-    /* Fallback to local store */
-  }
-  // Mark local messages read
-  const msgs = getLocalMessages(conversationId).map((m) => ({ ...m, is_read: true }));
+  const data = await request(`/api/chat/conversations/${encodeURIComponent(conversationId)}/messages/`);
+  const msgs = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : [];
   setLocalMessages(conversationId, msgs);
   const list = getLocalConversations().map((c) =>
     String(c.id) === String(conversationId) ? { ...c, unread_count: 0 } : c
@@ -263,24 +253,50 @@ export async function fetchMessages(conversationId) {
   return msgs;
 }
 
+export async function markConversationRead(conversationId) {
+  if (USE_MOCK) return;
+  await request(`/api/chat/conversations/${encodeURIComponent(conversationId)}/read/`, { method: "POST" });
+  const list = getLocalConversations().map((c) =>
+    String(c.id) === String(conversationId) ? { ...c, unread_count: 0 } : c
+  );
+  setLocalConversations(list);
+}
+
+export async function fetchUnreadCount() {
+  if (USE_MOCK) {
+    return getLocalConversations().reduce((sum, c) => sum + (c.unread_count || 0), 0);
+  }
+  const data = await request("/api/chat/unread-count/");
+  return Number(data?.unread_count) || 0;
+}
+
 export async function sendMessage(conversationId, content) {
   const clean = content.trim();
   if (!clean) return null;
 
   if (!USE_MOCK) {
-    try {
-      const res = await request(`/api/chat/conversations/${conversationId}/messages/`, {
-        method: "POST",
-        body: { content: clean },
-      });
-      if (res && res.id) {
-        const msgs = [...getLocalMessages(conversationId), res];
-        setLocalMessages(conversationId, msgs);
-        return res;
-      }
-    } catch {
-      /* Local optimistic send */
-    }
+    const res = await request(`/api/chat/conversations/${encodeURIComponent(conversationId)}/messages/`, {
+      method: "POST",
+      body: { content: clean },
+    });
+    const msgs = [...getLocalMessages(conversationId), res];
+    setLocalMessages(conversationId, msgs);
+    const list = getLocalConversations().map((c) =>
+      String(c.id) === String(conversationId)
+        ? {
+            ...c,
+            last_message: {
+              id: res.id,
+              content: res.content || clean,
+              created_at: res.created_at,
+              is_read: true,
+            },
+            updated_at: res.created_at,
+          }
+        : c
+    );
+    setLocalConversations(list);
+    return res;
   }
 
   const newMsg = {
@@ -318,25 +334,46 @@ export async function startOrGetConversation(recipientId, projectId = null, reci
   if (!recipientId) return null;
 
   if (!USE_MOCK) {
+    let current = getLocalConversations();
     try {
-      const res = await request("/api/chat/conversations/", {
-        method: "POST",
-        body: {
-          recipient_id: recipientId,
-          project_id: projectId,
-        },
-      });
-      if (res && res.id) {
-        const current = getLocalConversations();
-        const existing = current.find((c) => String(c.id) === String(res.id));
-        if (!existing) {
-          setLocalConversations([res, ...current]);
-        }
-        return res;
-      }
+      current = await fetchConversations();
     } catch {
-      /* Fallback */
+      /* keep cached list */
     }
+    const existing = current.find((c) => {
+      const p = c.other_participant;
+      const userMatch =
+        String(p?.id) === String(recipientId) ||
+        (recipientInfo?.username && p?.username && p.username.toLowerCase() === recipientInfo.username.toLowerCase()) ||
+        (typeof recipientId === "string" && p?.username && p.username.toLowerCase() === recipientId.toLowerCase());
+      if (!userMatch) return false;
+      if (!projectId && !projectInfo?.title) return true;
+      return (
+        String(c.project?.id) === String(projectId) ||
+        (projectInfo?.title && c.project?.title === projectInfo.title)
+      );
+    });
+    if (existing) return existing;
+
+    const numericRecipient = Number(recipientId);
+    if (!Number.isInteger(numericRecipient) || numericRecipient <= 0) {
+      throw new Error("شروع گفت‌وگوی جدید از این صفحه نیازمند شناسه عددی کاربر در پاسخ سرور است.");
+    }
+    const numericProject = Number(projectId);
+    const body = {
+      recipient_id: numericRecipient,
+      ...(Number.isInteger(numericProject) && numericProject > 0 ? { project_id: numericProject } : {}),
+    };
+    const res = await request("/api/chat/conversations/", {
+      method: "POST",
+      body,
+    });
+    if (res && res.id) {
+      const next = [res, ...current.filter((c) => String(c.id) !== String(res.id))];
+      setLocalConversations(next);
+      return res;
+    }
+    return null;
   }
 
   const current = getLocalConversations();
@@ -370,7 +407,7 @@ export async function startOrGetConversation(recipientId, projectId = null, reci
 }
 
 export function useChatList() {
-  const conversations = useStoredJson(CHAT_CONVERSATIONS_KEY, SEED_CONVERSATIONS);
+  const conversations = useStoredJson(CHAT_CONVERSATIONS_KEY, USE_MOCK ? SEED_CONVERSATIONS : EMPTY_LIST);
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0);
   return { conversations, totalUnread };
 }

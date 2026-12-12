@@ -1,11 +1,15 @@
 import { ApiError, request } from "./apiClient.js";
-import { readStored } from "../utils/tokenStorage.js";
+import { getRefreshToken, readStored } from "../utils/tokenStorage.js";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
-// پاسخ ورود/ثبت‌نام بک‌اند: { token, user: { id, email, username } }
+// پاسخ ورود/ثبت‌نام بک‌اند: { access, refresh, user: { profile_public_id, email, username } }
 function normalize(data) {
-  return { token: data.token, user: data.user || null };
+  return {
+    token: data.access || data.token || null,
+    refresh: data.refresh || null,
+    user: data.user || null,
+  };
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -72,9 +76,11 @@ const realAuthService = {
     return normalize(data);
   },
 
-  // POST /api/users/logout/ ← توکن را در سرور حذف می‌کند
+  // POST /api/users/logout/ ← توکن refresh را در سرور باطل می‌کند
   async logout() {
-    await request("/api/users/logout/", { method: "POST" });
+    const refresh = getRefreshToken();
+    if (!refresh) return;
+    await request("/api/users/logout/", { method: "POST", body: { refresh }, auth: false });
   },
 
   // GET /api/users/me/ ← کاربر فعلی (برای بررسی معتبر بودن توکن)

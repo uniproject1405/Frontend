@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router";
 import {
+  Alert,
   Avatar,
   Badge,
   Box,
@@ -38,6 +39,9 @@ const BEIGE = "#E3C39D";
 const MUTED = "#4B6382";
 const BORDER = "#CDD5DB";
 
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+const POLL_MS = 5000;
+
 export default function Chat() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -50,6 +54,7 @@ export default function Chat() {
   const [inputText, setInputText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [chatError, setChatError] = useState("");
   const [showMobileList, setShowMobileList] = useState(true);
 
   const messagesEndRef = useRef(null);
@@ -64,7 +69,9 @@ export default function Chat() {
 
   // Initial load of conversations
   useEffect(() => {
-    fetchConversations();
+    fetchConversations().catch((err) => {
+      setChatError(err?.message || "دریافت گفت‌وگوها ممکن نشد.");
+    });
   }, []);
 
   // Handle URL query parameters (?user=...&project=...)
@@ -88,12 +95,19 @@ export default function Chat() {
             status: "open",
           }
         : null
-    ).then((conv) => {
-      if (!cancelled && conv) {
-        setSelectedConvId(conv.id);
-        setShowMobileList(false);
-      }
-    });
+    )
+      .then((conv) => {
+        if (!cancelled && conv) {
+          setChatError("");
+          setSelectedConvId(conv.id);
+          setShowMobileList(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setChatError(err?.message || "شروع گفت‌وگو ممکن نشد.");
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -103,15 +117,37 @@ export default function Chat() {
   useEffect(() => {
     if (!activeConvId) return;
     let cancelled = false;
-    fetchMessages(activeConvId).then((data) => {
-      if (!cancelled) {
-        setMessages(data || []);
-        setLoadingMessages(false);
-      }
-    });
+    fetchMessages(activeConvId)
+      .then((data) => {
+        if (!cancelled) {
+          setMessages(data || []);
+          setLoadingMessages(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadingMessages(false);
+          setChatError(err?.message || "دریافت پیام‌ها ممکن نشد.");
+        }
+      });
     return () => {
       cancelled = true;
     };
+  }, [activeConvId]);
+
+  // Lightweight REST polling (no WebSockets) when talking to real Backend
+  useEffect(() => {
+    if (USE_MOCK) return undefined;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      fetchConversations().catch(() => {});
+      if (activeConvId) {
+        fetchMessages(activeConvId)
+          .then((data) => setMessages(data || []))
+          .catch(() => {});
+      }
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
   }, [activeConvId]);
 
   // Newest message stays in view: jump straight to it when a chat opens,
@@ -144,10 +180,16 @@ export default function Chat() {
 
     const text = inputText;
     setInputText("");
+    setChatError("");
 
-    const newMsg = await sendMessage(activeConvId, text);
-    if (newMsg) {
-      setMessages((prev) => [...prev, newMsg]);
+    try {
+      const newMsg = await sendMessage(activeConvId, text);
+      if (newMsg) {
+        setMessages((prev) => [...prev, newMsg]);
+      }
+    } catch (err) {
+      setInputText(text);
+      setChatError(err?.message || "ارسال پیام انجام نشد.");
     }
   };
 
@@ -188,6 +230,12 @@ export default function Chat() {
           )}
         </Box>
       </Stack>
+
+      {chatError && (
+        <Alert severity="error" onClose={() => setChatError("")} sx={{ mb: 2 }}>
+          {chatError}
+        </Alert>
+      )}
 
       {/* Main Chat Card */}
       <Card

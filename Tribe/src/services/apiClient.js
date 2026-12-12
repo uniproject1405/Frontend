@@ -1,11 +1,11 @@
-import { getToken } from "../utils/tokenStorage.js";
+import { getRefreshToken, getToken, updateStoredTokens } from "../utils/tokenStorage.js";
 
 // خالی = درخواست‌ها از طریق پروکسی Vite (vite.config.js) به بک‌اند می‌روند
 // Paths already start with /api, so a trailing slash or /api is trimmed (no /api/api).
 const BASE_URL = (import.meta.env.VITE_API_URL ?? "").trim().replace(/\/+$/, "").replace(/\/api$/, "");
 
-// طبق مستندات بک‌اند فرمت هدر باید Token باشد، نه Bearer
-const AUTH_SCHEME = "Token";
+// احراز هویت JWT در بک‌اند با هدر Bearer کار می‌کند
+const AUTH_SCHEME = "Bearer";
 
 export class ApiError extends Error {
   constructor(status, data) {
@@ -21,7 +21,33 @@ export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = fn;
 }
 
-export async function request(path, { method = "GET", body, auth = true } = {}) {
+let refreshPromise = null;
+async function tryRefreshAccessToken() {
+  const refresh = getRefreshToken();
+  if (!refresh) return null;
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${BASE_URL}/api/users/token/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!data?.access) return null;
+      updateStoredTokens({ token: data.access, refresh: data.refresh || refresh });
+      return data.access;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+  return refreshPromise;
+}
+
+export async function request(path, { method = "GET", body, auth = true, _retried = false } = {}) {
   const headers = { "Content-Type": "application/json" };
   const token = getToken();
   if (auth && token) headers.Authorization = `${AUTH_SCHEME} ${token}`;
@@ -45,7 +71,15 @@ export async function request(path, { method = "GET", body, auth = true } = {}) 
   }
 
   if (!res.ok) {
-    if (res.status === 401 && auth && unauthorizedHandler && token !== "mock-token") unauthorizedHandler();
+    if (res.status === 401 && auth && token !== "mock-token" && !_retried) {
+      const nextToken = await tryRefreshAccessToken();
+      if (nextToken) {
+        return request(path, { method, body, auth, _retried: true });
+      }
+      if (unauthorizedHandler) unauthorizedHandler();
+    } else if (res.status === 401 && auth && unauthorizedHandler && token !== "mock-token") {
+      unauthorizedHandler();
+    }
     throw new ApiError(res.status, data);
   }
   return data;
