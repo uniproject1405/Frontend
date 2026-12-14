@@ -161,7 +161,13 @@ export default function ProjectRequests() {
 
       setRequests((previous) =>
         previous.map((item) =>
-          String(item.id) === String(updated.id) ? updated : item
+          String(item.id) === String(request.id)
+            ? {
+                ...item,
+                status: updated?.status || decision,
+                responseMessage: updated?.responseMessage ?? item.responseMessage,
+              }
+            : item
         )
       );
 
@@ -239,7 +245,7 @@ export default function ProjectRequests() {
           variant="body2"
           color="text.secondary"
           mt={1}
-          lineHeight={2}
+          sx={{ lineHeight: 2 }}
         >
           درخواست‌های عضویت را بررسی کنید و هم‌تیمی‌های مناسب را به پروژه خود اضافه کنید.
         </Typography>

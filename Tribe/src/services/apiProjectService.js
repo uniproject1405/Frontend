@@ -228,7 +228,12 @@ export async function updateRequestStatus(requestId, status) {
       body: { status },
     });
     emitChange();
-    return normalizeRequest(res);
+    const normalized = normalizeRequest(res);
+    return {
+      ...normalized,
+      id: normalized.id || requestId,
+      status: normalized.status || status,
+    };
   } catch (error) {
     throw toFriendlyProjectError(error, "ثبت تصمیم انجام نشد.");
   }
