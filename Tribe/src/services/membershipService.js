@@ -51,6 +51,7 @@ function ownerFromCreator(creator) {
   const username = String(creator.username || "").trim();
   return {
     id: creator.public_id || username || "owner",
+    chatTargetId: creator.public_id || "",
     username,
     name: name || (username ? `@${username}` : "مالک پروژه"),
     headline: "",

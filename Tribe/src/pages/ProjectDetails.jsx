@@ -47,7 +47,7 @@ function JoinArea({ details, relation, signedIn, onJoin }) {
   else if (!signedIn) hint = "برای ارسال درخواست باید وارد شوید.";
   const disabled = relation !== "none" || closed || full;
 
-  const chatOwnerId = owner?.id || owner?.username || "";
+  const chatOwnerId = owner?.chatTargetId !== undefined ? owner.chatTargetId : (owner?.id || owner?.username || "");
   const chatOwnerName = owner?.name || project.creator?.display_name || "مالک پروژه";
 
   return (

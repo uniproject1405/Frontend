@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from "@mui/material";
 
 import { createJoinRequest } from "../services/membershipService";
+import { fa } from "../utils/fa";
 
 const MAX = 300;
 
@@ -12,6 +13,14 @@ function JoinRequestDialog({ project, open, onClose, onSent }) {
   const [error, setError] = useState("");
   const [needsProfile, setNeedsProfile] = useState(false);
 
+  function handleClose() {
+    if (sending) return;
+    setMessage("");
+    setError("");
+    setNeedsProfile(false);
+    onClose();
+  }
+
   async function send() {
     if (sending) return;
     setSending(true);
@@ -20,6 +29,8 @@ function JoinRequestDialog({ project, open, onClose, onSent }) {
     try {
       await createJoinRequest(project.id, message);
       setMessage("");
+      setError("");
+      setNeedsProfile(false);
       onSent();
     } catch (e) {
       setError(e.message || "ارسال درخواست انجام نشد. لطفاً دوباره تلاش کنید.");
@@ -30,7 +41,7 @@ function JoinRequestDialog({ project, open, onClose, onSent }) {
   }
 
   return (
-    <Dialog open={open} onClose={sending ? undefined : onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
       <DialogTitle sx={{ fontWeight: 700 }}>پیوستن به {project.title}</DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 1 }}>مالک پروژه درخواست شما را بررسی می‌کند.</DialogContentText>
@@ -58,11 +69,11 @@ function JoinRequestDialog({ project, open, onClose, onSent }) {
           placeholder="یک پیام کوتاه بنویسید (اختیاری)"
           value={message}
           onChange={(e) => setMessage(e.target.value.slice(0, MAX))}
-          helperText={message.length > 240 ? `${message.length}/${MAX}` : " "}
+          helperText={message.length > 240 ? `${fa(message.length)}/${fa(MAX)}` : " "}
         />
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} disabled={sending}>انصراف</Button>
+        <Button onClick={handleClose} disabled={sending}>انصراف</Button>
         <Button variant="contained" onClick={send} disabled={sending}>ارسال درخواست</Button>
       </DialogActions>
     </Dialog>

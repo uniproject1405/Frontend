@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
+  DialogContentText,
   DialogTitle,
   Divider,
   IconButton,
@@ -30,9 +31,10 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
+import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 
 import { useAuth } from "../hooks/useAuth.js";
-import { LOGIN_PATH } from "../services/currentUser";
+import currentUser, { LOGIN_PATH } from "../services/currentUser";
 import {
   createSkillSwapEntry,
   deleteSkillSwapEntry,
@@ -150,7 +152,7 @@ function PersonCard({ person, onOpen }) {
 }
 
 export default function SkillSwap() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
 
@@ -160,6 +162,7 @@ export default function SkillSwap() {
   const [typeFilter, setTypeFilter] = useState(params.get("type") || "all");
 
   const [people, setPeople] = useState([]);
+  const [knownSkills, setKnownSkills] = useState([]);
   const [peopleLoading, setPeopleLoading] = useState(true);
   const [peopleError, setPeopleError] = useState("");
   const [authNeeded, setAuthNeeded] = useState(false);
@@ -174,6 +177,8 @@ export default function SkillSwap() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState("");
 
   const [entriesTick, setEntriesTick] = useState(0);
@@ -195,7 +200,16 @@ export default function SkillSwap() {
         });
       })
       .then((data) => {
-        if (!cancelled) setPeople(data);
+        if (cancelled) return;
+        setPeople(data);
+        setKnownSkills((prev) => {
+          const set = new Set(prev);
+          data.forEach((p) => {
+            p.mentoring_skills?.forEach((s) => set.add(s));
+            p.learning_needs?.forEach((e) => e.skill_name && set.add(e.skill_name));
+          });
+          return [...set].sort();
+        });
       })
       .catch((err) => {
         if (!cancelled) {
@@ -241,13 +255,20 @@ export default function SkillSwap() {
   const reloadEntries = () => setEntriesTick((t) => t + 1);
 
   const allSkills = useMemo(() => {
-    const set = new Set();
-    people.forEach((p) => {
-      p.mentoring_skills?.forEach((s) => set.add(s));
-      p.learning_needs?.forEach((e) => e.skill_name && set.add(e.skill_name));
-    });
-    return [...set].sort();
-  }, [people]);
+    if (!skillFilter || knownSkills.includes(skillFilter)) return knownSkills;
+    return [...knownSkills, skillFilter].sort();
+  }, [knownSkills, skillFilter]);
+
+  const hasActiveFilters = Boolean(
+    search.trim() || params.get("search") || skillFilter || typeFilter !== "all"
+  );
+
+  const handleClearFilters = () => {
+    setSearch("");
+    setSkillFilter("");
+    setTypeFilter("all");
+    updateUrlParams({ search: "", skill: "", type: "" });
+  };
 
   const updateUrlParams = (patch) => {
     const next = {
@@ -322,15 +343,30 @@ export default function SkillSwap() {
     }
   };
 
-  const handleDeleteEntry = async (entry) => {
+  const handleDeleteEntry = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
     try {
-      await deleteSkillSwapEntry(entry.public_id);
+      await deleteSkillSwapEntry(deleteTarget.public_id);
+      setDeleteTarget(null);
       setToast("درخواست حذف شد.");
       reloadEntries();
     } catch (err) {
       setToast(err?.message || "حذف درخواست انجام نشد.");
+    } finally {
+      setDeleting(false);
     }
   };
+
+  const selectedChatId = selectedPerson?.public_id || selectedPerson?.username || "";
+  const selectedChatName = selectedPerson?.name || (selectedPerson?.username ? `@${selectedPerson.username}` : "کاربر");
+  const isSelfSelected = Boolean(
+    selectedPerson && (
+      (user?.public_id && selectedPerson.public_id === user.public_id) ||
+      (user?.username && selectedPerson.username === user.username) ||
+      selectedPerson.public_id === currentUser.id
+    )
+  );
 
   return (
     <Box>
@@ -425,6 +461,11 @@ export default function SkillSwap() {
               <Button type="submit" variant="contained" sx={{ bgcolor: BEIGE, color: NAVY, "&:hover": { bgcolor: "#D6B088" }, minWidth: 100 }}>
                 جست‌وجو
               </Button>
+              {hasActiveFilters && (
+                <Button variant="text" onClick={handleClearFilters} sx={{ whiteSpace: "nowrap" }}>
+                  پاک کردن
+                </Button>
+              )}
             </Stack>
           </Box>
 
@@ -523,7 +564,7 @@ export default function SkillSwap() {
                     <IconButton aria-label="ویرایش" onClick={() => openEdit(entry)}>
                       <EditOutlinedIcon fontSize="small" />
                     </IconButton>
-                    <IconButton aria-label="حذف" color="error" onClick={() => handleDeleteEntry(entry)}>
+                    <IconButton aria-label="حذف" color="error" onClick={() => setDeleteTarget(entry)}>
                       <DeleteOutlineRoundedIcon fontSize="small" />
                     </IconButton>
                   </Stack>
@@ -584,11 +625,37 @@ export default function SkillSwap() {
                 )}
               </Stack>
             </DialogContent>
-            <DialogActions>
+            <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
               <Button onClick={() => setSelectedPerson(null)}>بستن</Button>
+              {!isSelfSelected && selectedChatId && (
+                <Button
+                  variant="contained"
+                  startIcon={<ForumOutlinedIcon />}
+                  component={RouterLink}
+                  to={`/chat?user=${encodeURIComponent(selectedChatId)}&userName=${encodeURIComponent(selectedChatName)}`}
+                >
+                  گفت‌وگو و مذاکره
+                </Button>
+              )}
             </DialogActions>
           </>
         )}
+      </Dialog>
+
+      {/* Delete entry confirmation dialog */}
+      <Dialog open={Boolean(deleteTarget)} onClose={() => !deleting && setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>حذف درخواست یادگیری؟</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            درخواست «{deleteTarget?.title}» برای همیشه حذف می‌شود.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>انصراف</Button>
+          <Button color="error" variant="contained" onClick={handleDeleteEntry} disabled={deleting}>
+            {deleting ? "در حال حذف..." : "حذف"}
+          </Button>
+        </DialogActions>
       </Dialog>
 
       {/* Create / Edit entry dialog */}
