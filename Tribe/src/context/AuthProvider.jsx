@@ -34,19 +34,23 @@ export function AuthProvider({ children }) {
   );
 
   // Google sign-in returns a token in the URL (Negar's flow)
-  const completeGoogleLogin = useCallback((token, user) => save({ token, user }, true), [save]);
+  const completeGoogleLogin = useCallback(
+    (token, user, refresh = null) => save({ token, refresh, user }, true),
+    [save]
+  );
 
   // پاک کردن نشست فقط در مرورگر
   const clearSession = useCallback(() => {
     clearStored();
-    setAuth({ token: null, user: null });
+    setAuth({ token: null, refresh: null, user: null });
   }, []);
 
   // خروج کاربر: درخواست به سرور (توکن همین حالا خوانده می‌شود) و بعد پاک کردن محلی.
   // اگر درخواست شکست بخورد هم کاربر خارج می‌شود.
   const logout = useCallback(() => {
-    authService.logout().catch(() => {});
+    const req = authService.logout();
     clearSession();
+    req.catch(() => {});
   }, [clearSession]);
 
   // خطای ۴۰۱ از سرور → فقط پاک‌سازی محلی (درخواست خروج دوباره نمی‌فرستیم تا حلقه نشود)

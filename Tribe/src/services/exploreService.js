@@ -58,6 +58,7 @@ function toProject(project) {
     'عضو Tribe';
 
   const creator = {
+    public_id: rawCreator.public_id || '',
     name: creatorName,
     username:
       rawCreator.username ||
@@ -146,8 +147,10 @@ function buildParams({
     params.set('skill', skill);
   }
 
-  // Explicitly request all statuses when no status is selected.
-  params.set('status', status || 'all');
+  // Backend ExploreProjectsView accepts only "open" or "closed" (rejects "all" with 400).
+  if (status === 'open' || status === 'closed') {
+    params.set('status', status);
+  }
 
   return params;
 }
@@ -198,10 +201,28 @@ export async function getExploreProjects(filters = {}) {
   } = filters;
 
   if (!USE_MOCK) {
-    const params = buildParams(filters);
-    const query = params.toString();
-
     try {
+      if (!status || status === 'all') {
+        const openParams = buildParams({ ...filters, status: 'open' }).toString();
+        const closedParams = buildParams({ ...filters, status: 'closed' }).toString();
+        const [openData, closedData] = await Promise.all([
+          request(`/api/projects/explore/?${openParams}`, { auth: false }),
+          request(`/api/projects/explore/?${closedParams}`, { auth: false }),
+        ]);
+        const merged = [...asList(openData), ...asList(closedData)].map(toProject);
+        const seen = new Set();
+        return merged
+          .filter((item) => {
+            const key = String(item.id);
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          })
+          .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      }
+
+      const params = buildParams(filters);
+      const query = params.toString();
       const data = await request(
         `/api/projects/explore/${query ? `?${query}` : ''}`,
         { auth: false }

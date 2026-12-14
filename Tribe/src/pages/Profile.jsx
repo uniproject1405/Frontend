@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import {
   Alert,
   Avatar,
@@ -11,7 +10,6 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
 
 import ExploreProjectCard from '../components/ExploreProjectCard';

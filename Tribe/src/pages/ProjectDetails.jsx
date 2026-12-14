@@ -47,13 +47,13 @@ function JoinArea({ details, relation, signedIn, onJoin }) {
   else if (!signedIn) hint = "برای ارسال درخواست باید وارد شوید.";
   const disabled = relation !== "none" || closed || full;
 
-  const chatOwnerId = owner?.id || project.creator?.id || 101;
+  const chatOwnerId = owner?.chatTargetId !== undefined ? owner.chatTargetId : (owner?.id || owner?.username || "");
   const chatOwnerName = owner?.name || project.creator?.display_name || "مالک پروژه";
 
   return (
     <>
       <Button fullWidth variant="contained" disabled={disabled} onClick={onJoin}>{label}</Button>
-      {relation !== "owner" && (
+      {relation !== "owner" && chatOwnerId && (
         <Button
           fullWidth
           variant="outlined"
@@ -79,12 +79,13 @@ function JoinArea({ details, relation, signedIn, onJoin }) {
 }
 
 function Member({ name, headline, owner }) {
+  const safeName = (name || "کاربر").trim() || "کاربر";
   return (
     <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-      <Avatar sx={{ width: 36, height: 36, fontSize: 14, bgcolor: owner ? "#E3C39D" : "#CDD5DB", color: NAVY }}>{name[0]}</Avatar>
+      <Avatar sx={{ width: 36, height: 36, fontSize: 14, bgcolor: owner ? "#E3C39D" : "#CDD5DB", color: NAVY }}>{safeName[0]}</Avatar>
       <Box sx={{ minWidth: 0 }}>
         <Typography component="div" sx={{ fontSize: 14, fontWeight: 600 }}>
-          {name}
+          {safeName}
           {owner && <Chip size="small" label="مالک" sx={{ bgcolor: "#E3C39D", color: NAVY, ml: 1, height: 20 }} />}
         </Typography>
         {headline && <Typography variant="caption" color="text.secondary">{headline}</Typography>}
@@ -212,7 +213,7 @@ function ProjectDetailsView({ projectId }) {
 
         <Box sx={{ display: { xs: "contents", md: "flex" }, flexDirection: "column", gap: 3, order: { md: 2 }, minWidth: 0, position: { md: "sticky" }, top: { md: 24 } }}>
           <Card variant="outlined" sx={{ ...panel, order: { xs: 1, md: 0 } }}>
-            <CapacityMeter accepted={members.length} capacity={project.capacity} sx={{ mb: 2.5 }} />
+            <CapacityMeter accepted={Math.max(project.accepted_count ?? 0, members.length)} capacity={project.capacity} sx={{ mb: 2.5 }} />
             {project.status === "open" && (
               <Typography sx={{ fontWeight: 700, mb: 2 }}>
                 {spotsLeft === 0 ? "جای خالی نیست" : `${fa(spotsLeft)} جای خالی برای عضو جدید`}
