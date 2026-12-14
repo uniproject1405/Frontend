@@ -26,7 +26,7 @@ function extractFirstError(data) {
   return "";
 }
 
-function toFriendlyProjectError(error, fallback) {
+function toFriendlyProjectError(error, fallback, { profileOnForbidden = false } = {}) {
   if (error instanceof ApiError) {
     if (error.status === 401) {
       return new Error("برای انجام این کار ابتدا وارد حساب کاربری شوید.");
@@ -34,8 +34,10 @@ function toFriendlyProjectError(error, fallback) {
     const raw = extractFirstError(error.data);
     const lower = raw.toLowerCase();
     if (error.status === 403) {
-      if (lower.includes("profile")) {
-        return new Error("برای ساخت یا مدیریت پروژه ابتدا پروفایل خود را تکمیل کنید.");
+      if (profileOnForbidden || lower.includes("profile")) {
+        return new Error(
+          "برای ساخت پروژه ابتدا پروفایل خود را تکمیل کنید (نام، عنوان شغلی و حداقل یک مهارت)."
+        );
       }
       return new Error("شما اجازه انجام این عملیات را ندارید.");
     }
@@ -167,7 +169,7 @@ export async function createProject(projectData) {
     emitChange();
     return normalizeProject(res);
   } catch (error) {
-    throw toFriendlyProjectError(error, "ایجاد پروژه انجام نشد.");
+    throw toFriendlyProjectError(error, "ایجاد پروژه انجام نشد.", { profileOnForbidden: true });
   }
 }
 
