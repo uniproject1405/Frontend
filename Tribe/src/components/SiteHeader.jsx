@@ -10,13 +10,13 @@ import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import TribeLogo from './TribeLogo';
 import SiteLink from './SiteLink';
-import { LOGIN_PATH, PROFILE_KEY, getProfile } from '../services/currentUser';
+import { LOGIN_PATH } from '../services/currentUser';
+import { useHeaderIdentity } from '../services/profileService';
 import { useNotifications, markAllRead, markRead } from '../services/notificationService';
 import { fetchConversations, useChatList } from '../services/chatService';
 import NotificationRow from './NotificationRow';
 
 import { useMyStats } from '../services/membershipService';
-import { useStoredJson } from '../services/store';
 import { fa, faCount } from '../utils/fa';
 import { useAuth } from '../hooks/useAuth.js';
 import { useLogout } from '../hooks/useLogout.js';
@@ -33,24 +33,21 @@ const NAV = [
 
 const filled = { bgcolor: NAVY, textTransform: 'none', '&:hover': { bgcolor: '#0E2452' } };
 
-const EMPTY = {};
-
 // Bell (notification popover) + avatar menu for signed-in users
 function UserMenu() {
   const [bell, setBell] = useState(null);
   const [anchor, setAnchor] = useState(null);
+  const { user } = useAuth();
   const logout = useLogout();
   const navigate = useNavigate();
   const stats = useMyStats();
   const { items: notes, unread } = useNotifications();
   const { totalUnread: chatUnread } = useChatList();
-  useStoredJson(PROFILE_KEY, EMPTY); // re-render when the profile name changes
+  const profile = useHeaderIdentity(user);
 
   useEffect(() => {
     fetchConversations().catch(() => {});
   }, []);
-
-  const profile = getProfile();
   const closeBell = () => setBell(null);
   const close = () => setAnchor(null);
   const go = (to) => () => { close(); navigate(to); };
@@ -74,8 +71,11 @@ function UserMenu() {
       </IconButton>
 
       <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="منوی کاربر" size="small">
-        <Avatar sx={{ width: 36, height: 36, fontSize: 14, bgcolor: '#E3C39D', color: NAVY }}>
-          {profile.name.trim()[0]}
+        <Avatar
+          src={profile.avatarUrl || undefined}
+          sx={{ width: 36, height: 36, fontSize: 14, bgcolor: '#E3C39D', color: NAVY }}
+        >
+          {(profile.name || 'ک').trim()[0]}
         </Avatar>
       </IconButton>
 

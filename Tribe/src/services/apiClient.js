@@ -48,7 +48,8 @@ async function tryRefreshAccessToken() {
 }
 
 export async function request(path, { method = "GET", body, auth = true, _retried = false } = {}) {
-  const headers = { "Content-Type": "application/json" };
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const headers = isFormData ? {} : { "Content-Type": "application/json" };
   const token = getToken();
   if (auth && token) headers.Authorization = `${AUTH_SCHEME} ${token}`;
 
@@ -57,7 +58,7 @@ export async function request(path, { method = "GET", body, auth = true, _retrie
     res = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: isFormData ? body : body ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError(0, null);

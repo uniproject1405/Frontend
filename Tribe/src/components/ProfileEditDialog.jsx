@@ -14,10 +14,16 @@ const initials = (name = '') => name.trim().split(/\s+/).map(w => w[0]).join('')
 const toForm = p => ({
   ...p,
   username: p.username || '',
-  links: { email: '', ...p.links },
-  openToCollab: { ...p.openToCollab },
-  availableToHelp: { ...p.availableToHelp },
-  helpTopics: p.helpTopics.join('\n'),
+  headline: p.headline || '',
+  summary: p.summary || '',
+  about: p.about || p.summary || '',
+  avatarUrl: p.avatarUrl || '',
+  avatarFile: null,
+  skills: Array.isArray(p.skills) ? p.skills : [],
+  links: { github: '', linkedin: '', email: '', ...p.links },
+  openToCollab: { enabled: false, note: '', ...p.openToCollab },
+  availableToHelp: { enabled: false, note: '', ...p.availableToHelp },
+  helpTopics: (Array.isArray(p.helpTopics) ? p.helpTopics : []).join('\n'),
 });
 
 // Latin text (URLs / usernames) inside an RTL form
@@ -41,7 +47,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
     if (!file.type.startsWith('image/')) return setAvatarError('فقط فایل تصویری انتخاب کنید.');
     if (file.size > MAX_AVATAR_MB * 1024 * 1024) return setAvatarError(`حجم تصویر باید کمتر از ${MAX_AVATAR_MB} مگابایت باشد.`);
     setAvatarError('');
-    set('avatarUrl', URL.createObjectURL(file));
+    setForm(f => ({ ...f, avatarUrl: URL.createObjectURL(file), avatarFile: file }));
   };
 
   const validate = () => {
@@ -67,6 +73,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
         headline: form.headline.trim(),
         summary: form.summary.trim(),
         about: form.about.trim(),
+        avatarFile: form.avatarFile || null,
         links: Object.fromEntries(Object.entries(form.links).map(([k, v]) => [k, v.trim()])),
         openToCollab: { ...form.openToCollab, note: form.openToCollab.note.trim() },
         availableToHelp: { ...form.availableToHelp, note: form.availableToHelp.note.trim() },
@@ -74,6 +81,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
       });
     } catch (err) {
       setSaveError(err.message || 'ذخیره‌ی تغییرات با خطا مواجه شد.');
+    } finally {
       setSaving(false);
     }
   };
@@ -96,7 +104,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
                     تغییر تصویر
                   </Button>
                   {form.avatarUrl && (
-                    <Button size="small" color="inherit" onClick={() => set('avatarUrl', '')}>حذف تصویر</Button>
+                    <Button size="small" color="inherit" onClick={() => setForm(f => ({ ...f, avatarUrl: '', avatarFile: null }))}>حذف تصویر</Button>
                   )}
                 </Stack>
                 <Typography variant="caption" color={avatarError ? 'error' : 'text.secondary'} sx={{ display: "block", mt: 0.5 }}>
