@@ -17,7 +17,7 @@ import {
   getProjectById,
   getProjectRequests,
   updateRequestStatus,
-} from '../services/mockProjectService';
+} from '../services/projectService';
 
 import { directory } from '../mocks/owners';
 import { fa } from '../utils/fa';
@@ -100,15 +100,20 @@ export default function ProjectRequests() {
     loadData();
   };
 
-  const accepted = requests.filter(
+  const acceptedFromRequests = requests.filter(
     (request) => request.status === 'accepted'
   ).length;
+
+  const accepted = Math.max(
+    acceptedFromRequests,
+    Number(project?.accepted_count ?? project?.accepted) || 0
+  );
 
   const pendingCount = requests.filter(
     (request) => request.status === 'pending'
   ).length;
 
-  const acceptedCount = accepted;
+  const acceptedCount = acceptedFromRequests;
 
   const rejectedCount = requests.filter(
     (request) => request.status === 'rejected'
@@ -137,7 +142,7 @@ export default function ProjectRequests() {
           request.applicantName ||
           request.userName ||
           request.applicant?.name ||
-          'نام متقاضی نامشخص',
+          (request.applicantUsername ? `@${request.applicantUsername}` : 'نام متقاضی نامشخص'),
         role: person.headline || '',
         appliedAt: request.createdAt,
         skills: Array.isArray(person.skills) ? person.skills : [],
@@ -159,6 +164,18 @@ export default function ProjectRequests() {
           String(item.id) === String(updated.id) ? updated : item
         )
       );
+
+      if (decision === 'accepted') {
+        setProject((prev) =>
+          prev
+            ? {
+                ...prev,
+                accepted_count: (Number(prev.accepted_count ?? prev.accepted) || 0) + 1,
+                accepted: (Number(prev.accepted ?? prev.accepted_count) || 0) + 1,
+              }
+            : prev
+        );
+      }
 
       setRecent((previous) => new Set([...previous, request.id]));
 
