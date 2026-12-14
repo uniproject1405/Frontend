@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { authService } from "../services/authService.js";
 import { setUnauthorizedHandler } from "../services/apiClient.js";
-import { clearStored, readStored, saveStored } from "../utils/tokenStorage.js";
+import { clearStored, readStored, saveStored, updateStoredTokens } from "../utils/tokenStorage.js";
+import { clearCachedApiProfile } from "../services/profileService.js";
 import { AuthContext } from "./AuthContext.js";
 
 /*
@@ -42,6 +43,7 @@ export function AuthProvider({ children }) {
   // پاک کردن نشست فقط در مرورگر
   const clearSession = useCallback(() => {
     clearStored();
+    clearCachedApiProfile();
     setAuth({ token: null, refresh: null, user: null });
   }, []);
 
@@ -64,7 +66,11 @@ export function AuthProvider({ children }) {
     if (!readStored().token) return;
     authService
       .me()
-      .then((user) => user && setAuth((prev) => (prev.token ? { ...prev, user } : prev)))
+      .then((user) => {
+        if (!user) return;
+        updateStoredTokens({ user });
+        setAuth((prev) => (prev.token ? { ...prev, user } : prev));
+      })
       .catch(() => {});
   }, []);
 
