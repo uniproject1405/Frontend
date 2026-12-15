@@ -2,7 +2,7 @@ import { getRefreshToken, getToken, updateStoredTokens } from "../utils/tokenSto
 
 // خالی = درخواست‌ها از طریق پروکسی Vite (vite.config.js) به بک‌اند می‌روند
 // Paths already start with /api, so a trailing slash or /api is trimmed (no /api/api).
-const BASE_URL = (import.meta.env.VITE_API_URL ?? "").trim().replace(/\/+$/, "").replace(/\/api$/, "");
+export const BASE_URL = (import.meta.env.VITE_API_URL ?? "").trim().replace(/\/+$/, "").replace(/\/api$/, "");
 
 // احراز هویت JWT در بک‌اند با هدر Bearer کار می‌کند
 const AUTH_SCHEME = "Bearer";

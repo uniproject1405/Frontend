@@ -1,4 +1,4 @@
-import { ApiError, request } from "./apiClient.js";
+import { ApiError, BASE_URL, request } from "./apiClient.js";
 import { getRefreshToken, readStored } from "../utils/tokenStorage.js";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
@@ -111,8 +111,17 @@ const realAuthService = {
     });
   },
 
-  // The backend sends Google back to /login or /signup with ?token=&email=&username= (or ?error=)
-  googleLoginUrl: (mode) => `/api/users/google/login/?mode=${mode}`,
+  // The backend sends Google back to /login?google_code=... (or ?error=)
+  async exchangeGoogleCode(code) {
+    const data = await request("/api/users/google/exchange/", {
+      method: "POST",
+      body: { code },
+      auth: false,
+    });
+    return normalize(data);
+  },
+
+  googleLoginUrl: (mode) => `${BASE_URL}/api/users/google/login/?mode=${encodeURIComponent(mode)}`,
 };
 
 export const authService = USE_MOCK ? mockAuthService : realAuthService;
