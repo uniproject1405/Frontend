@@ -28,7 +28,6 @@ const NAV = [
   ['گفت‌وگو و مذاکره', '/chat'],
   ['یافتن افراد', null],
   ['تبادل مهارت', '/skill-swap'],
-  ['راهنمای استفاده', null],
 ];
 
 const filled = { bgcolor: NAVY, textTransform: 'none', '&:hover': { bgcolor: '#0E2452' } };

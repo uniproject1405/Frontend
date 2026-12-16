@@ -21,6 +21,8 @@ import Notifications from "../pages/Notifications";
 import Profile from "../pages/Profile";
 import Chat from "../pages/Chat";
 import SkillSwap from "../pages/SkillSwap";
+import SiteInfoPage from "../pages/SiteInfoPage";
+import FeedbackPage from "../pages/FeedbackPage";
 
 
 // The ONE route table. Add a page here and nowhere else.
@@ -33,6 +35,12 @@ const router = createBrowserRouter([
       { path: "/explore", element: <ExploreProjects /> },
       { path: "/projects/:projectId", element: <ProjectDetails /> },
       { path: "/skill-swap", element: <SkillSwap /> },
+      { path: "/story", element: <SiteInfoPage key="our-story" slug="our-story" /> },
+      { path: "/guide", element: <SiteInfoPage key="user-guide" slug="user-guide" /> },
+      { path: "/help", element: <SiteInfoPage key="help-center" slug="help-center" /> },
+      { path: "/privacy", element: <SiteInfoPage key="privacy" slug="privacy" /> },
+      { path: "/contact", element: <FeedbackPage key="contact" category="contact" /> },
+      { path: "/feedback", element: <FeedbackPage key="feedback" category="feedback" /> },
     ],
   },
 

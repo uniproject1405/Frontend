@@ -7,8 +7,8 @@ const NAVY = '#071739';
 // [label, route]. No route yet → rendered as a disabled "به‌زودی" link.
 const COLUMNS = [
   ['کاوش', [['کاوش پروژه‌ها', '/explore'], ['یافتن افراد'], ['تبادل مهارت', '/skill-swap']]],
-  ['جامعه', [['راهنمای استفاده'], ['داستان ما'], ['قوانین و راهنما', '/terms']]],
-  ['پشتیبانی', [['مرکز راهنما'], ['ارتباط با ما'], ['ارسال بازخورد']]],
+  ['جامعه', [['راهنمای استفاده', '/guide'], ['داستان ما', '/story'], ['قوانین و راهنما', '/terms']]],
+  ['پشتیبانی', [['مرکز راهنما', '/help'], ['ارتباط با ما', '/contact'], ['ارسال بازخورد', '/feedback']]],
 ];
 
 export default function SiteFooter() {
@@ -38,7 +38,7 @@ export default function SiteFooter() {
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between' }}>
           <Typography variant="body2" color="text.secondary">© ۲۰۲۶ Tribe. بهتر، با هم.</Typography>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <SiteLink label="حریم خصوصی" />
+            <SiteLink label="حریم خصوصی" to="/privacy" />
             <Typography variant="body2" color="text.secondary">·</Typography>
             <SiteLink label="قوانین استفاده" to="/terms" />
           </Stack>
