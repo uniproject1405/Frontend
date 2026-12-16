@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Avatar, Badge, Box, Button, Container, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Typography } from '@mui/material';
 import SendOutlinedIcon from '@mui/icons-material/SendOutlined';
@@ -7,16 +7,15 @@ import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
-import MenuIcon from '@mui/icons-material/Menu';
 import TribeLogo from './TribeLogo';
 import SiteLink from './SiteLink';
-import { LOGIN_PATH } from '../services/currentUser';
-import { useHeaderIdentity } from '../services/profileService';
+import { LOGIN_PATH, PROFILE_KEY, getProfile } from '../services/currentUser';
 import { useNotifications, markAllRead, markRead } from '../services/notificationService';
-import { fetchConversations, useChatList } from '../services/chatService';
+import { useChatList } from '../services/chatService';
 import NotificationRow from './NotificationRow';
 
 import { useMyStats } from '../services/membershipService';
+import { useStoredJson } from '../services/store';
 import { fa, faCount } from '../utils/fa';
 import { useAuth } from '../hooks/useAuth.js';
 import { useLogout } from '../hooks/useLogout.js';
@@ -27,27 +26,26 @@ const NAV = [
   ['کاوش پروژه‌ها', '/explore'],
   ['گفت‌وگو و مذاکره', '/chat'],
   ['یافتن افراد', null],
-  ['تبادل مهارت', '/skill-swap'],
+  ['تبادل مهارت', null],
   ['راهنمای استفاده', null],
 ];
 
 const filled = { bgcolor: NAVY, textTransform: 'none', '&:hover': { bgcolor: '#0E2452' } };
 
+const EMPTY = {};
+
 // Bell (notification popover) + avatar menu for signed-in users
 function UserMenu() {
   const [bell, setBell] = useState(null);
   const [anchor, setAnchor] = useState(null);
-  const { user } = useAuth();
   const logout = useLogout();
   const navigate = useNavigate();
   const stats = useMyStats();
   const { items: notes, unread } = useNotifications();
   const { totalUnread: chatUnread } = useChatList();
-  const profile = useHeaderIdentity(user);
+  useStoredJson(PROFILE_KEY, EMPTY); // re-render when the profile name changes
 
-  useEffect(() => {
-    fetchConversations().catch(() => {});
-  }, []);
+  const profile = getProfile();
   const closeBell = () => setBell(null);
   const close = () => setAnchor(null);
   const go = (to) => () => { close(); navigate(to); };
@@ -71,11 +69,8 @@ function UserMenu() {
       </IconButton>
 
       <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="منوی کاربر" size="small">
-        <Avatar
-          src={profile.avatarUrl || undefined}
-          sx={{ width: 36, height: 36, fontSize: 14, bgcolor: '#E3C39D', color: NAVY }}
-        >
-          {(profile.name || 'ک').trim()[0]}
+        <Avatar sx={{ width: 36, height: 36, fontSize: 14, bgcolor: '#E3C39D', color: NAVY }}>
+          {profile.name.trim()[0]}
         </Avatar>
       </IconButton>
 
@@ -118,47 +113,15 @@ function UserMenu() {
 
 export default function SiteHeader() {
   const { isAuthenticated } = useAuth();
-  const [mobileNav, setMobileNav] = useState(null);
   return (
     <Box component="header" sx={{ bgcolor: '#fff', borderBottom: '1px solid #E3E8EF' }}>
       <Container
         maxWidth="lg"
         sx={{ py: 0.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'nowrap' }}
       >
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          <IconButton
-            aria-label="منوی ناوبری"
-            onClick={(e) => setMobileNav(e.currentTarget)}
-            sx={{ display: { xs: 'inline-flex', md: 'none' }, color: NAVY }}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Box component={Link} to="/" aria-label="صفحه اصلی Tribe" sx={{ textDecoration: 'none' }}>
-            <TribeLogo height={64} />
-          </Box>
-        </Stack>
-
-        <Menu
-          anchorEl={mobileNav}
-          open={Boolean(mobileNav)}
-          onClose={() => setMobileNav(null)}
-          slotProps={{ paper: { sx: { width: 220, maxWidth: 'calc(100vw - 24px)' } } }}
-        >
-          {NAV.map(([label, to]) =>
-            to ? (
-              <MenuItem key={label} component={Link} to={to} onClick={() => setMobileNav(null)}>
-                {label}
-              </MenuItem>
-            ) : (
-              <MenuItem key={label} disabled>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 1 }}>
-                  <span>{label}</span>
-                  <Box component="span" sx={{ fontSize: 10, px: 0.75, py: 0.1, borderRadius: 1, bgcolor: '#F0F3F8', color: '#4B6382' }}>به‌زودی</Box>
-                </Box>
-              </MenuItem>
-            )
-          )}
-        </Menu>
+        <Box component={Link} to="/" aria-label="صفحه اصلی Tribe" sx={{ textDecoration: 'none' }}>
+          <TribeLogo height={64} />
+        </Box>
 
         <Stack direction="row" spacing={3} sx={{ alignItems: 'center', display: { xs: 'none', md: 'flex' } }}>
           {NAV.map(([label, to]) => <SiteLink key={label} label={label} to={to} sx={{ fontSize: 15 }} />)}
