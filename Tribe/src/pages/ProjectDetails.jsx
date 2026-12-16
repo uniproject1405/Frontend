@@ -5,13 +5,13 @@ import {
   Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
   Snackbar, Stack, Typography,
 } from "@mui/material";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 
 import { LOGIN_PATH } from "../services/currentUser";
 import { useAuth } from "../hooks/useAuth.js";
 import { getProjectDetails, removeProjectMember } from "../services/membershipService";
 import JoinRequestDialog from "../components/JoinRequestDialog";
+import PageBackNav from "../components/PageBackNav";
 import { CapacityMeter, CreatorRow, SkillChips, StatusChip } from "../components/projectParts";
 import { fa } from "../utils/fa";
 
@@ -19,16 +19,33 @@ const NAVY = "#071739";
 const MEMBERS_SHOWN = 5;
 const panel = { borderRadius: 3, p: { xs: 2.5, sm: 3 } };
 
-function JoinArea({ details, relation, signedIn, onJoin, onLeave }) {
+function JoinArea({ details, relation, signedIn, onJoin, onLeave, detailsTrail }) {
   const { project, owner, spotsLeft, meProfilePublicId } = details;
   const closed = project.status !== "open";
   const full = spotsLeft === 0;
 
   if (relation === "owner") {
     return (
-      <Button fullWidth variant="contained" component={RouterLink} to={`/my-projects/${project.id}/requests`}>
-        مدیریت پروژه
-      </Button>
+      <Stack spacing={1.25}>
+        <Button
+          fullWidth
+          variant="contained"
+          component={RouterLink}
+          to={`/my-projects/${project.id}/requests`}
+          state={detailsTrail ? { trail: detailsTrail } : undefined}
+        >
+          مدیریت پروژه
+        </Button>
+        <Button
+          fullWidth
+          variant="outlined"
+          component={RouterLink}
+          to={`/my-projects/${project.id}/edit`}
+          state={detailsTrail ? { trail: detailsTrail } : undefined}
+        >
+          ویرایش پروژه
+        </Button>
+      </Stack>
     );
   }
   if (closed && relation === "none") {
@@ -143,12 +160,15 @@ function ProjectDetailsView({ projectId }) {
     return () => { cancelled = true; };
   }, [projectId, reload]);
 
-  // Back goes to wherever you came from (Explore, Home, My projects); opened directly → Explore.
-  const goBack = () => (location.key !== "default" ? navigate(-1) : navigate("/explore"));
+  const originTrail =
+    Array.isArray(location.state?.trail) && location.state.trail.length > 0
+      ? location.state.trail
+      : [{ label: "کاوش پروژه‌ها", to: "/explore" }];
   const back = (
-    <Button onClick={goBack} startIcon={<ArrowForwardIcon />} sx={{ mb: 2, color: NAVY }}>
-      بازگشت
-    </Button>
+    <PageBackNav
+      trail={originTrail}
+      currentLabel={details?.project?.title || "جزئیات پروژه"}
+    />
   );
 
   if (error) {
@@ -294,6 +314,13 @@ function ProjectDetailsView({ projectId }) {
               signedIn={isAuthenticated}
               onJoin={onJoin}
               onLeave={(target) => { setMemberError(""); setRemoveTarget(target); }}
+              detailsTrail={[
+                ...originTrail,
+                {
+                  label: project.title || "جزئیات پروژه",
+                  to: `/projects/${project.id}`,
+                },
+              ]}
             />
             <JoinRequestDialog
               project={project}

@@ -32,7 +32,7 @@ const TYPES = {
 };
 
 // note is an optional extra line above the capacity bar.
-export default function ExploreProjectCard({ project, note }) {
+export default function ExploreProjectCard({ project, note, originTrail }) {
   const {
     id,
     title,
@@ -69,6 +69,7 @@ export default function ExploreProjectCard({ project, note }) {
       <CardActionArea
         component={Link}
         to={`/projects/${id}`}
+        state={originTrail ? { trail: originTrail } : undefined}
         sx={{
           height: '100%',
           display: 'flex',

@@ -1,6 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { Avatar, Badge, Box, Button, Container, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Typography } from '@mui/material';
+import { Link, NavLink, useNavigate } from 'react-router';
+import {
+  Avatar,
+  Badge,
+  Box,
+  Button,
+  Container,
+  Divider,
+  IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Stack,
+  Typography,
+} from '@mui/material';
 import SendOutlinedIcon from '@mui/icons-material/SendOutlined';
 import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
@@ -8,6 +22,7 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import TribeLogo from './TribeLogo';
 import SiteLink from './SiteLink';
 import { LOGIN_PATH } from '../services/currentUser';
@@ -15,22 +30,50 @@ import { useHeaderIdentity } from '../services/profileService';
 import { useNotifications, markAllRead, markRead } from '../services/notificationService';
 import { fetchConversations, useChatList } from '../services/chatService';
 import NotificationRow from './NotificationRow';
-
 import { useMyStats } from '../services/membershipService';
 import { fa, faCount } from '../utils/fa';
 import { useAuth } from '../hooks/useAuth.js';
 import { useLogout } from '../hooks/useLogout.js';
 
 const NAVY = '#071739';
+const filled = { bgcolor: NAVY, textTransform: 'none', '&:hover': { bgcolor: '#0E2452' } };
 
-const NAV = [
-  ['کاوش پروژه‌ها', '/explore'],
-  ['گفت‌وگو و مذاکره', '/chat'],
-  ['یافتن افراد', null],
-  ['تبادل مهارت', '/skill-swap'],
+const NAV_PUBLIC = [
+  ['کاوش پروژه‌ها', '/explore', false],
+  ['تبادل مهارت', '/skill-swap', false],
+  ['یافتن افراد', null, false],
 ];
 
-const filled = { bgcolor: NAVY, textTransform: 'none', '&:hover': { bgcolor: '#0E2452' } };
+const NAV_AUTH = [
+  ['پروژه‌های من', '/my-projects', true],
+  ['ساخت پروژه', '/create-project', true],
+];
+
+function HeaderNavLink({ label, to, end }) {
+  if (!to) return <SiteLink label={label} to={null} sx={{ fontSize: 14.5 }} />;
+  return (
+    <Box
+      component={NavLink}
+      to={to}
+      end={end}
+      sx={{
+        position: 'relative',
+        py: 1.5,
+        textDecoration: 'none',
+        fontSize: 14.5,
+        color: '#4B6382',
+        fontWeight: 500,
+        whiteSpace: 'nowrap',
+        borderBottom: '2px solid transparent',
+        transition: 'color .15s ease',
+        '&:hover': { color: NAVY },
+        '&.active': { color: NAVY, fontWeight: 700, borderBottomColor: NAVY },
+      }}
+    >
+      {label}
+    </Box>
+  );
+}
 
 // Bell (notification popover) + avatar menu for signed-in users
 function UserMenu() {
@@ -47,6 +90,7 @@ function UserMenu() {
   useEffect(() => {
     fetchConversations().catch(() => {});
   }, []);
+
   const closeBell = () => setBell(null);
   const close = () => setAnchor(null);
   const go = (to) => () => { close(); navigate(to); };
@@ -56,6 +100,7 @@ function UserMenu() {
       <ListItemText primary={label} secondary={note} slotProps={{ secondary: { sx: { whiteSpace: 'normal' } } }} />
     </MenuItem>
   );
+
   return (
     <>
       <IconButton onClick={() => navigate('/chat')} aria-label="گفت‌وگو و مذاکره" sx={{ color: '#4B6382' }}>
@@ -71,7 +116,7 @@ function UserMenu() {
 
       <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="منوی کاربر" size="small">
         <Avatar
-          src={profile.avatarUrl && !String(profile.avatarUrl).includes("default-avatar") ? profile.avatarUrl : undefined}
+          src={profile.avatarUrl && !String(profile.avatarUrl).includes('default-avatar') ? profile.avatarUrl : undefined}
           sx={{ width: 36, height: 36, fontSize: 14, bgcolor: '#E3C39D', color: NAVY }}
         >
           {(profile.name || 'ک').trim()[0]}
@@ -101,8 +146,10 @@ function UserMenu() {
         </Box>
         <Divider />
         {item('/my-projects', FolderOpenOutlinedIcon, 'پروژه‌های من', stats.toReview > 0 ? `${fa(stats.toReview)} درخواست برای بررسی` : '')}
+        {item('/create-project', AddRoundedIcon, 'ساخت پروژه جدید')}
         {item('/my-projects?tab=requests', SendOutlinedIcon, 'درخواست‌های ارسالی', stats.waiting > 0 ? `${fa(stats.waiting)} در انتظار` : '')}
         {item('/chat', ForumOutlinedIcon, 'گفت‌وگو و مذاکره', chatUnread > 0 ? `${fa(chatUnread)} پیام جدید` : '')}
+        {item('/notifications', NotificationsNoneIcon, 'اعلان‌ها', unread > 0 ? `${fa(unread)} خوانده‌نشده` : '')}
         {item('/profile', PersonOutlineIcon, 'پروفایل')}
 
         <Divider />
@@ -118,13 +165,17 @@ function UserMenu() {
 export default function SiteHeader() {
   const { isAuthenticated } = useAuth();
   const [mobileNav, setMobileNav] = useState(null);
+  const navItems = isAuthenticated
+    ? [NAV_PUBLIC[0], ...NAV_AUTH, NAV_PUBLIC[1], NAV_PUBLIC[2]]
+    : NAV_PUBLIC;
+
   return (
-    <Box component="header" sx={{ bgcolor: '#fff', borderBottom: '1px solid #E3E8EF' }}>
+    <Box component="header" sx={{ bgcolor: '#fff', borderBottom: '1px solid #E3E8EF', position: 'sticky', top: 0, zIndex: 20 }}>
       <Container
         maxWidth="lg"
-        sx={{ py: 0.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'nowrap' }}
+        sx={{ py: 0.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'nowrap' }}
       >
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
           <IconButton
             aria-label="منوی ناوبری"
             onClick={(e) => setMobileNav(e.currentTarget)}
@@ -132,8 +183,8 @@ export default function SiteHeader() {
           >
             <MenuIcon />
           </IconButton>
-          <Box component={Link} to="/" aria-label="صفحه اصلی Tribe" sx={{ textDecoration: 'none' }}>
-            <TribeLogo height={64} />
+          <Box component={Link} to="/" aria-label="صفحه اصلی Tribe" sx={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
+            <TribeLogo height={56} />
           </Box>
         </Stack>
 
@@ -141,18 +192,20 @@ export default function SiteHeader() {
           anchorEl={mobileNav}
           open={Boolean(mobileNav)}
           onClose={() => setMobileNav(null)}
-          slotProps={{ paper: { sx: { width: 230, maxWidth: 'calc(100vw - 24px)' } } }}
+          slotProps={{ paper: { sx: { width: 240, maxWidth: 'calc(100vw - 24px)' } } }}
         >
           {isAuthenticated && [
             ['داشبورد (پروژه‌های من)', '/my-projects'],
             ['ساخت پروژه جدید', '/create-project'],
+            ['گفت‌وگو و مذاکره', '/chat'],
+            ['پروفایل', '/profile'],
           ].map(([label, to]) => (
             <MenuItem key={to} component={Link} to={to} onClick={() => setMobileNav(null)} sx={{ fontWeight: 700, color: NAVY }}>
               {label}
             </MenuItem>
           ))}
           {isAuthenticated && <Divider />}
-          {NAV.map(([label, to]) =>
+          {NAV_PUBLIC.map(([label, to]) =>
             to ? (
               <MenuItem key={label} component={Link} to={to} onClick={() => setMobileNav(null)}>
                 {label}
@@ -169,14 +222,23 @@ export default function SiteHeader() {
         </Menu>
 
         <Stack direction="row" spacing={3} sx={{ alignItems: 'center', display: { xs: 'none', md: 'flex' } }}>
-          {NAV.map(([label, to]) => <SiteLink key={label} label={label} to={to} sx={{ fontSize: 15 }} />)}
+          {navItems.map(([label, to, end]) => (
+            <HeaderNavLink key={label} label={label} to={to} end={end} />
+          ))}
         </Stack>
 
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
           {isAuthenticated ? (
             <>
-              <Button component={Link} to="/my-projects" variant="contained" sx={{ ...filled, display: { xs: 'none', sm: 'inline-flex' } }}>
-                داشبورد
+              <Button
+                component={Link}
+                to="/create-project"
+                variant="contained"
+                size="small"
+                startIcon={<AddRoundedIcon />}
+                sx={{ ...filled, borderRadius: 2, px: 1.75, display: { xs: 'none', lg: 'inline-flex' } }}
+              >
+                ساخت پروژه
               </Button>
               <UserMenu />
             </>
@@ -184,7 +246,6 @@ export default function SiteHeader() {
             <>
               <Button component={Link} to={LOGIN_PATH} sx={{ color: NAVY, fontWeight: 600, textTransform: 'none' }}>ورود</Button>
               <Button component={Link} to="/signup" variant="contained" sx={{ ...filled, whiteSpace: 'nowrap' }}>
-                {/* Short label on phones so the button stays on one line */}
                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>عضویت در Tribe</Box>
                 <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>عضویت</Box>
               </Button>
