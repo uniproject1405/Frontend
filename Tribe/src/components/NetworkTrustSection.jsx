@@ -1,5 +1,8 @@
-import { useMemo, useState } from "react";
-import { Box, Typography, Avatar } from "@mui/material";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
+import { Avatar, Box, Button, Typography } from "@mui/material";
+
+import { getExploreProjects } from "../services/exploreService";
 
 const COLORS = {
   navy: "#071739",
@@ -8,133 +11,74 @@ const COLORS = {
   border: "#D8E3F0",
   textSoft: "#6E84A3",
   white: "#FFFFFF",
-  bg: "#FBFCFE",
 };
 
-const people = [
-  {
-    id: "bahram",
-    name: "بهرام",
-    label: "بک",
-    accent: "#D9B27A",
-    x: 18,
-    y: 30,
-    size: 74,
-  },
-  {
-    id: "niloufar",
-    name: "نیلوفر",
-    label: "نیلوفر",
-    accent: "#6D8FCB",
-    x: 50,
-    y: 10,
-    size: 64,
-  },
-  {
-    id: "saman",
-    name: "سامان",
-    label: "سامان",
-    accent: "#B8A1D9",
-    x: 82,
-    y: 30,
-    size: 64,
-  },
-  {
-    id: "maryam",
-    name: "مریم",
-    label: "مریم",
-    accent: "#D98F86",
-    x: 82,
-    y: 70,
-    size: 64,
-  },
-  {
-    id: "arash",
-    name: "آرش",
-    label: "آرش",
-    accent: "#82B7A5",
-    x: 50,
-    y: 90,
-    size: 64,
-  },
-  {
-    id: "shima",
-    name: "شیما",
-    label: "شیما",
-    accent: "#D5A5C4",
-    x: 18,
-    y: 70,
-    size: 74,
-  },
+const SLOTS = [
+  { x: 18, y: 30, size: 74, accent: "#D9B27A" },
+  { x: 50, y: 10, size: 64, accent: "#6D8FCB" },
+  { x: 82, y: 30, size: 64, accent: "#B8A1D9" },
+  { x: 82, y: 70, size: 64, accent: "#D98F86" },
+  { x: 50, y: 90, size: 64, accent: "#82B7A5" },
+  { x: 18, y: 70, size: 74, accent: "#D5A5C4" },
 ];
-
-const connections = [
-  ["bahram", "saman"],
-  ["bahram", "maryam"],
-  ["bahram", "niloufar"],
-  ["niloufar", "arash"],
-  ["niloufar", "maryam"],
-  ["shima", "arash"],
-  ["shima", "saman"],
-  ["saman", "maryam"],
-  ["arash", "maryam"],
-  ["niloufar", "shima"],
-];
-
-const notes = {
-  bahram: {
-    title: "بهرام کیانی",
-    lines: [
-      "سامان احمدی — فانتوم — داستان معمایی تعاملی",
-      "مریم کاویانی — سیگنال — یادداشت‌های هفتگی مهندسی",
-    ],
-  },
-  niloufar: {
-    title: "نیلوفر شریفی",
-    lines: [
-      "آرش صادقی — تجربه‌نگار — مسیرهای واقعی همکاری",
-      "سامان احمدی — موج آبی — محصولی برای تیم‌های کوچک",
-    ],
-  },
-  saman: {
-    title: "سامان احمدی",
-    lines: [
-      "بهرام کیانی — پالس — ایده‌ای برای ساخت مشترک",
-      "شیما رضایی — ریشه — دفترچه‌ی رشد تیمی",
-    ],
-  },
-  maryam: {
-    title: "مریم کاویانی",
-    lines: [
-      "بهرام کیانی — سیگنال — یادداشت‌های هفتگی مهندسی",
-      "نیلوفر شریفی — روشن — روایت‌های تصویری کوتاه",
-    ],
-  },
-  arash: {
-    title: "آرش صادقی",
-    lines: [
-      "شیما رضایی — قدم بعد — عادت‌های تیمی ساده",
-      "نیلوفر شریفی — خانه‌ی ایده — جمع‌کردن ایده‌ها",
-    ],
-  },
-  shima: {
-    title: "شیما رضایی",
-    lines: [
-      "آرش صادقی — مسیر — همکاری‌های کوچک اما واقعی",
-      "سامان احمدی — ریشه — ساخت از دل تجربه",
-    ],
-  },
-};
 
 export default function NetworkTrustSection() {
+  const [projects, setProjects] = useState([]);
   const [activeId, setActiveId] = useState(null);
 
-  const activeNote = notes[activeId || "bahram"];
-
-  const peopleMap = useMemo(() => {
-    return Object.fromEntries(people.map((p) => [p.id, p]));
+  useEffect(() => {
+    let active = true;
+    getExploreProjects()
+      .then((list) => {
+        if (active && Array.isArray(list)) setProjects(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
+  const nodes = useMemo(() => {
+    const byCreator = new Map();
+    for (const p of projects) {
+      const creatorName = p.creator?.name || p.creator?.username || "عضو Tribe";
+      const key = p.creator?.username || creatorName;
+      if (!byCreator.has(key)) {
+        byCreator.set(key, {
+          id: key,
+          label: creatorName.split(/\s+/)[0] || creatorName,
+          fullName: creatorName,
+          items: [],
+        });
+      }
+      byCreator.get(key).items.push(p);
+      if (byCreator.size >= SLOTS.length) break;
+    }
+
+    return [...byCreator.values()].map((node, index) => ({
+      ...node,
+      ...SLOTS[index],
+    }));
+  }, [projects]);
+
+  const connections = useMemo(() => {
+    if (nodes.length < 2) return [];
+    const edges = [];
+    for (let i = 0; i < nodes.length; i++) {
+      edges.push([nodes[i].id, nodes[(i + 1) % nodes.length].id]);
+    }
+    if (nodes.length >= 4) {
+      edges.push([nodes[0].id, nodes[2].id], [nodes[1].id, nodes[3].id]);
+    }
+    return edges;
+  }, [nodes]);
+
+  const nodeMap = useMemo(
+    () => Object.fromEntries(nodes.map((n) => [n.id, n])),
+    [nodes]
+  );
+
+  const selectedNode = nodeMap[activeId] || nodes[0] || null;
   const isConnectedToActive = (a, b) => a === activeId || b === activeId;
 
   return (
@@ -184,12 +128,9 @@ export default function NetworkTrustSection() {
               minHeight: 0,
               maxWidth: "100%",
               mx: "auto",
-              transform: "none",
               "&:hover": { cursor: "default" },
             }}
           >
-
-
             <svg
               viewBox="0 0 100 100"
               preserveAspectRatio="xMidYMid meet"
@@ -202,10 +143,10 @@ export default function NetworkTrustSection() {
               }}
             >
               {connections.map(([a, b], index) => {
-                const p1 = peopleMap[a];
-                const p2 = peopleMap[b];
+                const p1 = nodeMap[a];
+                const p2 = nodeMap[b];
+                if (!p1 || !p2) return null;
                 const active = Boolean(activeId) && isConnectedToActive(a, b);
-
                 return (
                   <line
                     key={`${a}-${b}-${index}`}
@@ -216,21 +157,19 @@ export default function NetworkTrustSection() {
                     stroke={active ? COLORS.blue : "#E2E9F3"}
                     strokeWidth={active ? 0.9 : 0.55}
                     opacity={active ? 1 : 0.75}
-                    style={{
-                      transition: "all 220ms ease",
-                    }}
+                    style={{ transition: "all 220ms ease" }}
                   />
                 );
               })}
             </svg>
 
-            {people.map((person) => {
+            {nodes.map((person) => {
               const active = person.id === activeId;
-
               return (
                 <Box
                   key={person.id}
                   onMouseEnter={() => setActiveId(person.id)}
+                  onClick={() => setActiveId(person.id)}
                   sx={{
                     position: "absolute",
                     left: `${person.x}%`,
@@ -248,46 +187,16 @@ export default function NetworkTrustSection() {
                       height: active ? person.size * 0.84 : person.size * 0.80,
                       mx: "auto",
                       bgcolor: active ? "#EAF1FB" : "#F7F9FC",
-                      border: active
-                        ? `2px solid ${COLORS.blue}`
-                        : "1px solid #E4EAF3",
+                      border: active ? `2px solid ${COLORS.blue}` : "1px solid #E4EAF3",
                       boxShadow: active
                         ? "0 12px 26px rgba(62, 99, 168, 0.18)"
                         : "0 6px 14px rgba(7, 23, 57, 0.06)",
                       transition: "all 220ms ease",
+                      color: COLORS.navy,
+                      fontWeight: 800,
                     }}
                   >
-                    <svg
-                      viewBox="0 0 64 64"
-                      width="76%"
-                      height="76%"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M13 39 25 17l13 12 13-9"
-                        fill="none"
-                        stroke={person.accent}
-                        strokeWidth="3.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <circle cx="25" cy="17" r="5.5" fill={COLORS.navy} />
-                      <circle cx="38" cy="29" r="5" fill={COLORS.blue} />
-                      <circle cx="51" cy="20" r="4.5" fill={person.accent} />
-                      <path
-                        d="M13 47c0-7 6-12 13-12h12c7 0 13 5 13 12v3H13z"
-                        fill={COLORS.navy}
-                        opacity=".92"
-                      />
-                      <path
-                        d="M23 43h18"
-                        stroke="#FFFFFF"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        opacity=".9"
-                      />
-                      <circle cx="49" cy="47" r="4" fill={person.accent} />
-                    </svg>
+                    {person.label.slice(0, 2)}
                   </Avatar>
 
                   <Box
@@ -332,15 +241,8 @@ export default function NetworkTrustSection() {
               },
             }}
           >
-            <Typography
-              sx={{
-                color: "#1E4C9A",
-                fontSize: "13px",
-                fontWeight: 800,
-                mb: 1.2,
-              }}
-            >
-              شبکه
+            <Typography sx={{ color: "#1E4C9A", fontSize: "13px", fontWeight: 800, mb: 1.2 }}>
+              شبکه واقعی پروژه‌ها
             </Typography>
 
             <Typography
@@ -367,8 +269,8 @@ export default function NetworkTrustSection() {
                 mb: 2.5,
               }}
             >
-              هر خط یعنی پروژه‌ای که دو عضو با هم ساخته‌اند. نشانگر را روی هر چهره ببرید تا
-              ببینید با چه کسانی کار کرده است، سپس از یکی از آن‌ها بخواهید شما را معرفی کند.
+              اعضا و پروژه‌های واقعی فعال در Tribe را روی شبکه ببینید؛ نشانگر را روی هر عضو
+              ببرید تا پروژه‌های ثبت‌شده‌اش نمایش داده شود.
             </Typography>
 
             <Box
@@ -377,38 +279,43 @@ export default function NetworkTrustSection() {
                 border: `1px solid ${COLORS.border}`,
                 borderRadius: "22px",
                 bgcolor: "#FCFDFF",
-                unicodeBidi: "plaintext",
-                "& .MuiTypography-root": {
-                  unicodeBidi: "plaintext",
-                  width: "100%",
-                },
                 px: { xs: 2, md: 3 },
                 py: { xs: 1.5, md: 1.8 },
               }}
             >
-              <Typography
-                sx={{
-                  color: "#1E4C9A",
-                  fontWeight: 800,
-                  fontSize: { xs: "18px", md: "20px" },
-                  mb: 1,
-                }}
-              >
-                {activeNote.title}
-              </Typography>
-
-              {activeNote.lines.map((line) => (
-                <Typography
-                  key={line}
-                  sx={{
-                    color: COLORS.textSoft,
-                    fontSize: { xs: "15px", md: "16px" },
-                    lineHeight: 1.8,
-                  }}
-                >
-                  {line}
-                </Typography>
-              ))}
+              {selectedNode ? (
+                <>
+                  <Typography sx={{ color: "#1E4C9A", fontWeight: 800, fontSize: { xs: "18px", md: "20px" }, mb: 1 }}>
+                    {selectedNode.fullName}
+                  </Typography>
+                  {selectedNode.items.slice(0, 3).map((proj) => (
+                    <Typography
+                      key={proj.id}
+                      component={Link}
+                      to={`/projects/${proj.id}`}
+                      sx={{
+                        display: "block",
+                        color: COLORS.textSoft,
+                        textDecoration: "none",
+                        fontSize: { xs: "15px", md: "16px" },
+                        lineHeight: 1.8,
+                        "&:hover": { color: COLORS.navy },
+                      }}
+                    >
+                      {proj.title}{proj.requiredSkills?.length ? ` (${proj.requiredSkills.slice(0, 3).join("، ")})` : ""}
+                    </Typography>
+                  ))}
+                </>
+              ) : (
+                <Box>
+                  <Typography sx={{ color: COLORS.textSoft, fontSize: "15px", mb: 1.5 }}>
+                    هنوز پروژه‌ای در پایگاه‌داده ثبت نشده است.
+                  </Typography>
+                  <Button component={Link} to="/create-project" variant="outlined" size="small">
+                    ساخت اولین پروژه
+                  </Button>
+                </Box>
+              )}
             </Box>
           </Box>
         </Box>

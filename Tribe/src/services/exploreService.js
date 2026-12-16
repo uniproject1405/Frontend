@@ -1,10 +1,5 @@
 
-import { getMyProjects } from './mockProjectService';
-import { getOwner, readRequests } from './membershipService';
 import { ApiError, request } from './apiClient.js';
-
-// VITE_USE_MOCK=true enables mock mode.
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 const asList = data =>
   Array.isArray(data)
@@ -59,6 +54,7 @@ function toProject(project) {
     'عضو Tribe';
 
   const creator = {
+    public_id: rawCreator.public_id || '',
     name: creatorName,
     username:
       rawCreator.username ||
@@ -156,43 +152,6 @@ function buildParams({
   return params;
 }
 
-// Mock mode reads projects from dashboard and membership services.
-async function loadProjects() {
-  const requests = readRequests();
-  const projects = await getMyProjects();
-
-  return projects.map(project => {
-    const owner = getOwner(project.id);
-
-    const requiredSkills = (
-      project.requiredSkills ||
-      project.skills ||
-      project.required_skills ||
-      []
-    ).map(toSkill).filter(Boolean);
-
-    return {
-      type: 'development',
-      openRoles: [],
-      ...project,
-      requiredSkills,
-      accepted: requests.filter(
-        request =>
-          String(request.projectId) === String(project.id) &&
-          request.status === 'accepted'
-      ).length,
-      creator: {
-        name: owner?.name || 'عضو Tribe',
-        username: owner?.username || '',
-        role: 'ایجادکننده‌ی پروژه',
-      },
-    };
-  });
-}
-
-const wait = (ms = 300) =>
-  new Promise(resolve => setTimeout(resolve, ms));
-
 // Fetch projects by status from backend.
 async function fetchProjectsByStatus(filters, status) {
   const params = buildParams({
@@ -212,105 +171,36 @@ async function fetchProjectsByStatus(filters, status) {
 
 // GET Explore projects with filters.
 export async function getExploreProjects(filters = {}) {
-  const {
-    search = '',
-    skill = '',
-    status = '',
-  } = filters;
+  const { status = '' } = filters;
 
-  if (!USE_MOCK) {
-    try {
-      // If user selected open projects.
-      if (status === 'open') {
-        return await fetchProjectsByStatus(filters, 'open');
-      }
-
-      // If user selected closed projects.
-      if (status === 'closed') {
-        return await fetchProjectsByStatus(filters, 'closed');
-      }
-
-      // If user selected all projects,
-      // fetch open and closed separately.
-      const [openProjects, closedProjects] =
-        await Promise.all([
-          fetchProjectsByStatus(filters, 'open'),
-          fetchProjectsByStatus(filters, 'closed'),
-        ]);
-
-      // Combine and sort projects by creation date.
-      return [...openProjects, ...closedProjects]
-        .sort((a, b) => {
-          return (
-            new Date(b.createdAt || 0) -
-            new Date(a.createdAt || 0)
-          );
-        });
-
-    } catch (error) {
-      throw toError(
-        error,
-        'دریافت پروژه‌ها با خطا مواجه شد.'
-      );
+  try {
+    if (status === 'open') {
+      return await fetchProjectsByStatus(filters, 'open');
     }
-  }
 
-  // Mock mode.
-  await wait();
+    if (status === 'closed') {
+      return await fetchProjectsByStatus(filters, 'closed');
+    }
 
-  const query = search.trim().toLowerCase();
+    const [openProjects, closedProjects] = await Promise.all([
+      fetchProjectsByStatus(filters, 'open'),
+      fetchProjectsByStatus(filters, 'closed'),
+    ]);
 
-  return (await loadProjects()).filter(project => {
-    const matchesSearch =
-      !query ||
-      (project.title || '').toLowerCase().includes(query) ||
-      (project.description || '').toLowerCase().includes(query);
-
-    const matchesSkill =
-      !skill ||
-      (project.requiredSkills || []).some(
-        item =>
-          String(item).toLowerCase() === skill.toLowerCase()
-      );
-
-    const matchesStatus =
-      !status ||
-      status === 'all' ||
-      project.status === status;
-
-    return (
-      matchesSearch &&
-      matchesSkill &&
-      matchesStatus
+    return [...openProjects, ...closedProjects].sort(
+      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
     );
-  });
+  } catch (error) {
+    throw toError(error, 'دریافت پروژه‌ها با خطا مواجه شد.');
+  }
 }
 
 // GET one project.
 export async function getExploreProjectById(projectId) {
-  if (!USE_MOCK) {
-    try {
-      const data = await request(
-        `/api/projects/${projectId}/`,
-        { auth: false }
-      );
-
-      return toProject(data);
-
-    } catch (error) {
-      throw toError(error, 'پروژه پیدا نشد.');
-    }
+  try {
+    const data = await request(`/api/projects/${projectId}/`, { auth: false });
+    return toProject(data);
+  } catch (error) {
+    throw toError(error, 'پروژه پیدا نشد.');
   }
-
-  await wait(150);
-
-  const project = (await loadProjects()).find(
-    project => String(project.id) === String(projectId)
-  );
-
-  if (!project) {
-    throw new Error('پروژه پیدا نشد.');
-  }
-
-  return project;
 }

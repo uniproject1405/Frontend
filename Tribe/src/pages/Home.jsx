@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Box, Button, Chip, Stack, Typography } from "@mui/material";
 import { Link } from "react-router";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
@@ -13,6 +14,18 @@ import ProjectCallout from "../components/ProjectCallout";
 import HowTribeWorks from "../components/HowTribeWorks";
 import heroNetworkImage from "../assets/tribe-home-hero-network.jpg";
 import { useAuth } from "../hooks/useAuth.js";
+import { getPublicStats } from "../services/siteService";
+import { fa } from "../utils/fa";
+
+const EMPTY_STATS = {
+  open_projects: 0,
+  closed_projects: 0,
+  total_projects: 0,
+  total_users: 0,
+  total_skills: 0,
+  total_memberships: 0,
+  project_types: {},
+};
 
 const COLORS = {
   navy: "#071739",
@@ -25,12 +38,6 @@ const COLORS = {
   white: "#FFFFFF",
   bg: "#F9FBFE",
 };
-
-const stats = [
-  { value: "۱۹۰۰", label: "هم‌تیمی" },
-  { value: "۴۸", label: "شهر" },
-  { value: "۳۱۲", label: "پروژه انجام‌شده" },
-];
 
 const categories = [
   "طراحی محصول",
@@ -47,6 +54,28 @@ const categories = [
 export default function Home() {
   // Signed-in visitors get "create a project"; everyone else gets "log in / sign up".
   const { isAuthenticated } = useAuth();
+  const [liveStats, setLiveStats] = useState(EMPTY_STATS);
+
+  useEffect(() => {
+    let active = true;
+    getPublicStats()
+      .then((data) => {
+        if (active && data) setLiveStats({ ...EMPTY_STATS, ...data });
+      })
+      .catch(() => {
+        /* keep zero counts when offline */
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const stats = [
+    { value: fa(liveStats.total_users), label: "کاربر فعال" },
+    { value: fa(liveStats.total_skills), label: "مهارت ثبت‌شده" },
+    { value: fa(liveStats.total_projects), label: "کل پروژه‌ها" },
+  ];
+  const types = liveStats.project_types || {};
   return (
     <Box
       dir="rtl"
@@ -74,7 +103,7 @@ export default function Home() {
         {/* top badge */}
         <Chip
           icon={<GroupsOutlinedIcon sx={{ color: "#1E4C9A !important", fontSize: 18 }} />}
-          label="۴۲ پروژه‌ی فعال به دنبال هم‌تیمی هستند"
+          label={`${fa(liveStats.open_projects)} پروژه‌ی فعال به دنبال هم‌تیمی هستند`}
           sx={{
             mb: 3,
             display: "flex",
@@ -216,6 +245,8 @@ export default function Home() {
               </Button>
 
               <Button
+                component={Link}
+                to="/skill-swap"
                 variant="outlined"
                 sx={{
                   minHeight: 52,
@@ -279,7 +310,7 @@ export default function Home() {
                     fontWeight: 500,
                   }}
                 >
-                  پیوستن به بیش از ۱۹۰۰ هم‌تیمی
+                  پیوستن به {fa(liveStats.total_users)} عضو جامعه
                 </Typography>
               </Box>
 
@@ -432,7 +463,7 @@ export default function Home() {
                     lineHeight: 1.5,
                   }}
                 >
-                  ۱۲۸ عضو آنلاین
+                  {fa(liveStats.total_memberships)} عضویت فعال
                 </Typography>
                 <Typography
                   sx={{
@@ -620,32 +651,34 @@ export default function Home() {
         >
           {[
             {
-              title: "طراحی محصول",
+              title: "استارتاپ و محصول",
               description: "پیش از ساخت، شکل محصول را مشخص کنید. رابط‌ها، مسیرهای کاربری و جزئیاتی که تجربه‌ای بهتر می‌سازند.",
-              members: "۴۱۲ عضو",
+              members: `${fa(types.startup || 0)} پروژه`,
               Icon: DesignServicesOutlinedIcon,
             },
             {
-              title: "مهندسی و توسعه",
-              description: "با افرادی همراه شوید که به کیفیت اهمیت می‌دهند و نرم‌افزارهای واقعی و کاربردی می‌سازند.",
-              members: "۳۸۶ عضو",
+              title: "یادگیری و مهارت",
+              description: "با افرادی همراه شوید که به کیفیت اهمیت می‌دهند و در کنار هم مهارت‌ها و نرم‌افزارهای واقعی می‌سازند.",
+              members: `${fa(types.learning || 0)} پروژه`,
               Icon: CodeRoundedIcon,
             },
             {
-              title: "رشد و داستان‌پردازی",
-              description: "ایده‌ها را به حرکت تبدیل کنید؛ از جایگاه‌سازی و تولید محتوا تا جذب اولین همراهان برند.",
-              members: "۲۷۱ عضو",
-              Icon: TrendingUpRoundedIcon,
+              title: "پژوهش و تحلیل",
+              description: "واقعیت را کشف کنید و به آن شکل بدهید؛ از پژوهش و بررسی مسئله تا طراحی راه‌حل‌های مستند.",
+              members: `${fa(types.research || 0)} پروژه`,
+              Icon: TravelExploreRoundedIcon,
             },
             {
-              title: "پژوهش و برندینگ",
-              description: "واقعیت را کشف کنید و به آن هویت بدهید؛ از مصاحبه و تحقیق تا ساخت و نام‌گذاری برند.",
-              members: "۱۹۸ عضو",
-              Icon: TravelExploreRoundedIcon,
+              title: "پروژه‌های شخصی و سایر",
+              description: "ایده‌ها را به حرکت تبدیل کنید؛ پروژه‌های خلاقانه، شخصی و بین‌رشته‌ای برای جذب اولین هم‌مسیرها.",
+              members: `${fa((types.personal || 0) + (types.other || 0))} پروژه`,
+              Icon: TrendingUpRoundedIcon,
             },
           ].map(({ title, description, members, Icon }) => (
             <Box
               key={title}
+              component={Link}
+              to="/explore"
               dir="rtl"
               sx={{
                 minHeight: { xs: 225, md: 285 },
@@ -653,6 +686,7 @@ export default function Home() {
                 border: "1px solid #DBE5F0",
                 borderRadius: "20px",
                 bgcolor: "#FFFFFF",
+                textDecoration: "none",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "stretch",

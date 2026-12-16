@@ -16,12 +16,13 @@ import ExploreProjects from "../pages/ExploreProjects";
 import ProjectDetails from "../pages/ProjectDetails";
 import MyProjects from "../pages/MyProjects";
 import ProjectRequests from "../pages/ProjectRequests";
-import CreateProject from "../pages/CreateProject";
 import EditProject from "../pages/EditProject";
 import Notifications from "../pages/Notifications";
 import Profile from "../pages/Profile";
 import Chat from "../pages/Chat";
 import SkillSwap from "../pages/SkillSwap";
+import SiteInfoPage from "../pages/SiteInfoPage";
+import FeedbackPage from "../pages/FeedbackPage";
 
 
 // The ONE route table. Add a page here and nowhere else.
@@ -34,6 +35,12 @@ const router = createBrowserRouter([
       { path: "/explore", element: <ExploreProjects /> },
       { path: "/projects/:projectId", element: <ProjectDetails /> },
       { path: "/skill-swap", element: <SkillSwap /> },
+      { path: "/story", element: <SiteInfoPage key="our-story" slug="our-story" /> },
+      { path: "/guide", element: <SiteInfoPage key="user-guide" slug="user-guide" /> },
+      { path: "/help", element: <SiteInfoPage key="help-center" slug="help-center" /> },
+      { path: "/privacy", element: <SiteInfoPage key="privacy" slug="privacy" /> },
+      { path: "/contact", element: <FeedbackPage key="contact" category="contact" /> },
+      { path: "/feedback", element: <FeedbackPage key="feedback" category="feedback" /> },
     ],
   },
 
@@ -57,7 +64,7 @@ const router = createBrowserRouter([
       { path: "/my-projects", element: <DashboardLayout><MyProjects /></DashboardLayout> },
       { path: "/my-projects/:projectId/requests", element: <DashboardLayout><ProjectRequests /></DashboardLayout> },
       { path: "/my-projects/:projectId/edit", element: <DashboardLayout><EditProject /></DashboardLayout> },
-      { path: "/create-project", element: <DashboardLayout><CreateProject /></DashboardLayout> },
+      { path: "/create-project", element: <DashboardLayout><MyProjects initialCreateOpen /></DashboardLayout> },
       { path: "/chat", element: <DashboardLayout><Chat /></DashboardLayout> },
       { path: "/notifications", element: <DashboardLayout><Notifications /></DashboardLayout> },
       { path: "/profile", element: <DashboardLayout><Profile /></DashboardLayout> },

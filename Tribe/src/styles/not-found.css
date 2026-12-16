@@ -43,8 +43,4 @@
   .nf-logo img { width: 96px; }
 }
 
-/* ---------- حرکت‌ها (keyframes در src/index.css) ---------- */
-.nf-code { animation: fade-up .6s ease-out both; }
-.nf-page h1 { animation: fade-up .5s .08s ease-out both; }
-.nf-text { animation: fade-up .5s .14s ease-out both; }
-.nf-btn { animation: fade-up .5s .2s ease-out both; }
+/* نمایش فوری بدون چشمک سفید در لحظه ورود */

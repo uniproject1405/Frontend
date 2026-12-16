@@ -58,6 +58,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const [saved, setSaved] = useState(false);
   const refs = useRef({});
+  const suppressSkillEnterRef = useRef(false);
 
   const dirty = Object.values(form).some((v) => String(v).trim()) || Boolean(skillInput.trim());
 
@@ -124,7 +125,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
 
   async function next(event) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || suppressSkillEnterRef.current) return;
     const pending = skillInput.replace(/[,،]/g, "").trim();
     const finalSkills = [...skills];
     if (pending && !finalSkills.some((s) => s.toLowerCase() === pending.toLowerCase())) {
@@ -295,10 +296,25 @@ function CreateProject({ open = true, onClose, onCreated }) {
                   <TextField id="project-skills" placeholder="نام مهارت را وارد کنید"
                     value={skillInput} onChange={(e) => { setSkillInput(e.target.value);
                       setErrors((old) => ({ ...old, requiredSkills: "" })); }}
-                    onKeyDown={(e) => { if (["Enter", ",", "،"].includes(e.key)) { e.preventDefault(); addSkill(); }
-                      if (e.key === "Backspace" && !skillInput && skills.length) removeSkill(skills.at(-1)); }}
                     onBlur={() => addSkill()} inputRef={(node) => { refs.current.requiredSkills = node; }}
-                    error={Boolean(errors.requiredSkills)} helperText={errors.requiredSkills || "برای افزودن مهارت، کلید Enter را فشار دهید"}
+                    slotProps={{
+                      htmlInput: {
+                        onKeyDown: (e) => {
+                          if (e.key === "Enter" || e.key === "," || e.key === "،") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            suppressSkillEnterRef.current = true;
+                            window.setTimeout(() => {
+                              suppressSkillEnterRef.current = false;
+                            }, 100);
+                            addSkill();
+                          } else if (e.key === "Backspace" && !skillInput && skills.length) {
+                            removeSkill(skills.at(-1));
+                          }
+                        },
+                      },
+                    }}
+                    error={Boolean(errors.requiredSkills)} helperText={errors.requiredSkills || "برای افزودن مهارت انگلیسی، Enter بزنید (مثلاً React یا Django)"}
                     required sx={fieldStyle} />
                 </Box>
                 {skills.length > 0 && (

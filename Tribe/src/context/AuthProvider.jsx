@@ -7,11 +7,7 @@ import {
 } from "react";
 
 import { authService } from "../services/authService.js";
-
-import {
-  setUnauthorizedHandler,
-} from "../services/apiClient.js";
-
+import { setUnauthorizedHandler } from "../services/apiClient.js";
 import {
   clearStored,
   readStored,
@@ -20,7 +16,9 @@ import {
   subscribeAuthChanges,
   updateStoredUser,
 } from "../utils/tokenStorage.js";
-
+import { clearCachedApiProfile } from "../services/profileService.js";
+import { clearChatCache } from "../services/chatService.js";
+import { clearNotificationCache } from "../services/notificationService.js";
 import { AuthContext } from "./AuthContext.js";
 
 export function AuthProvider({ children }) {
@@ -34,13 +32,7 @@ export function AuthProvider({ children }) {
   // گوش دادن به تغییر توکن، ورود و خروج
   // در همین تب و سایر تب‌های مرورگر
   useEffect(() => {
-    const unsubscribe = subscribeAuthChanges(
-      syncAuth
-    );
-
-    syncAuth();
-
-    return unsubscribe;
+    return subscribeAuthChanges(syncAuth);
   }, [syncAuth]);
 
   const save = useCallback(
@@ -89,6 +81,9 @@ export function AuthProvider({ children }) {
   // پاک کردن نشست محلی
   const clearSession = useCallback(() => {
     clearStored();
+    clearCachedApiProfile();
+    clearChatCache();
+    clearNotificationCache();
     syncAuth();
   }, [syncAuth]);
 

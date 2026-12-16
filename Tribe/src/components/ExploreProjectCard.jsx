@@ -113,6 +113,7 @@ export default function ExploreProjectCard({ project, note }) {
 
         <Typography
           variant="h6"
+          dir="auto"
           sx={{
             fontWeight: 700,
             color: NAVY,
@@ -129,6 +130,7 @@ export default function ExploreProjectCard({ project, note }) {
 
         <Typography
           variant="body2"
+          dir="auto"
           color="text.secondary"
           sx={{
             lineHeight: 1.9,

@@ -7,7 +7,7 @@ import {
   clearStored,
 } from "../utils/tokenStorage.js";
 
-const BASE_URL = (import.meta.env.VITE_API_URL ?? "")
+export const BASE_URL = (import.meta.env.VITE_API_URL ?? "")
   .trim()
   .replace(/\/+$/, "")
   .replace(/\/api$/, "");

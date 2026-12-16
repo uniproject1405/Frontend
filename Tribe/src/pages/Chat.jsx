@@ -39,7 +39,6 @@ const BEIGE = "#E3C39D";
 const MUTED = "#4B6382";
 const BORDER = "#CDD5DB";
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 const POLL_MS = 5000;
 
 export default function Chat() {
@@ -137,7 +136,6 @@ export default function Chat() {
 
   // Lightweight REST polling (no WebSockets) when talking to real Backend
   useEffect(() => {
-    if (USE_MOCK) return undefined;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "hidden") return;
       fetchConversations().catch(() => {});
@@ -212,9 +210,19 @@ export default function Chat() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1100, mx: "auto", width: "100%", pb: 3 }}>
+    <Box sx={{ maxWidth: 1100, mx: "auto", width: "100%", pb: { xs: 0, md: 3 } }}>
       {/* Page Title */}
-      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 2.5, flexWrap: "wrap", gap: 2 }}>
+      <Stack
+        direction="row"
+        sx={{
+          display: { xs: !showMobileList ? "none" : "flex", md: "flex" },
+          alignItems: "center",
+          justifyContent: "space-between",
+          mb: { xs: 1.5, md: 2.5 },
+          flexWrap: "wrap",
+          gap: 2,
+        }}
+      >
         <Box>
           <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: NAVY }}>
             گفت‌وگو و مذاکره
@@ -240,10 +248,9 @@ export default function Chat() {
       {/* Main Chat Card */}
       <Card
         sx={{
-          // On a phone the list alone needs no fixed height (it left a big empty box).
-          // Phone: one full-height card in both views (list and thread), no footer below it.
-          height: { xs: "calc(100dvh - 190px)", md: 620 },
-          minHeight: { xs: 420, md: 520 },
+          // Fit active mobile chat thread cleanly inside 100dvh without clipping composer below the fold.
+          height: { xs: !showMobileList ? "calc(100dvh - 156px)" : "calc(100dvh - 245px)", md: 620 },
+          minHeight: { xs: 360, md: 520 },
           display: "flex",
           overflow: "hidden",
           border: `1px solid ${BORDER}`,
@@ -403,7 +410,12 @@ export default function Chat() {
                 >
                   <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0 }}>
                     {isMobile && (
-                      <IconButton onClick={() => setShowMobileList(true)} sx={{ color: NAVY, mr: 0.5 }} size="small">
+                      <IconButton
+                        onClick={() => setShowMobileList(true)}
+                        aria-label="بازگشت به فهرست گفت‌وگوها"
+                        sx={{ color: NAVY, mr: 0.5 }}
+                        size="small"
+                      >
                         <ArrowForwardIcon />
                       </IconButton>
                     )}
@@ -545,7 +557,7 @@ export default function Chat() {
                     maxRows={4}
                     fullWidth
                     size="small"
-                    placeholder="پیام خود را بنویسید... (Enter برای ارسال)"
+                    placeholder="پیام بنویسید..."
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                     onKeyDown={handleKeyDown}
@@ -562,6 +574,7 @@ export default function Chat() {
                   <Button
                     type="submit"
                     variant="contained"
+                    aria-label="ارسال پیام"
                     disabled={!inputText.trim()}
                     sx={{
                       bgcolor: NAVY,

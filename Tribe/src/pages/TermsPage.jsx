@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import "../styles/terms.css";
 import logo from "../assets/logo/tribe-logo.svg";
@@ -143,14 +143,20 @@ const sections = [
 const pad = (n) => new Intl.NumberFormat("fa-IR", { minimumIntegerDigits: 2 }).format(n);
 
 export default function TermsPage() {
+  const navigate = useNavigate();
+  const goBack = (e) => {
+    e.preventDefault();
+    if (window.history.length > 1) navigate(-1);
+    else navigate("/");
+  };
   return (
     <div className="terms-page">
       <header className="terms-bar">
         <Link to="/" className="terms-logo" aria-label="Tribe">
           <img src={logo} alt="Tribe" />
         </Link>
-        <Link to="/signup" className="terms-back">
-          بازگشت به ثبت‌نام
+        <Link to="/" onClick={goBack} className="terms-back">
+          بازگشت
         </Link>
       </header>
 
@@ -213,7 +219,7 @@ export default function TermsPage() {
         <footer className="terms-footer">
           <span>© Tribe</span>
           <span>هر مهارت، یک تکه از پازل.</span>
-          <Link to="/signup">بازگشت به ثبت‌نام</Link>
+          <Link to="/" onClick={goBack}>بازگشت</Link>
         </footer>
       </main>
     </div>

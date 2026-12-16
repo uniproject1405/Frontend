@@ -186,7 +186,10 @@ export default function RequestDetailsDialog({ item, open, onClose, onWithdraw }
         )}
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, py: 2, gap: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
+      <DialogActions sx={{ px: 3, py: 2, gap: 1, flexWrap: "wrap", justifyContent: "flex-start" }}>
+        <Button variant="contained" onClick={onClose} sx={{ minWidth: 100 }}>
+          بستن
+        </Button>
         {request.status === "pending" && (
           <Button
             color="error"
@@ -199,9 +202,6 @@ export default function RequestDetailsDialog({ item, open, onClose, onWithdraw }
             پس گرفتن درخواست
           </Button>
         )}
-        <Button variant="contained" onClick={onClose} sx={{ minWidth: 100 }}>
-          بستن
-        </Button>
       </DialogActions>
     </Dialog>
   );

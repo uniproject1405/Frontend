@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
 import { ApiError, request as apiRequest } from "./apiClient";
-import { PROFILE_KEY, getProfile, saveProfile } from "./currentUser";
-import { emitChange, subscribe, useStoredJson } from "./store";
+import { emitChange, subscribe } from "./store";
 import { getToken, readStored, updateStoredUser } from "../utils/tokenStorage";
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 const API_PROFILE_KEY = "tribe_api_profile";
-const EMPTY_CACHE = {};
 const ENGLISH_SKILL_RE = /^[A-Za-z0-9][A-Za-z0-9 .+#/&()_-]*$/;
 
 function extractFirstError(data) {
@@ -94,7 +91,10 @@ function normalizeBackendProfile(data, user) {
     bio: data?.bio || "",
     summary: "",
     about: data?.bio || "",
-    avatarUrl: data?.avatar || "",
+    avatarUrl:
+      data?.avatar && !String(data.avatar).includes("default-avatar")
+        ? data.avatar
+        : "",
     skills: Array.isArray(data?.skills) ? data.skills : [],
     mentoringSkills,
     helpTopics: mentoringSkills,
@@ -166,10 +166,6 @@ export function clearCachedApiProfile() {
 let inflightProfileFetch = null;
 
 export async function fetchMyProfile(authUser) {
-  if (USE_MOCK) {
-    return { ...getProfile(), exists: true };
-  }
-
   const user = authUser || readStored().user;
 
   if (!getToken()) {
@@ -215,10 +211,6 @@ export async function fetchMyProfile(authUser) {
 }
 
 export async function saveMyProfile(values, previousProfile) {
-  if (USE_MOCK) {
-    return { ...saveProfile(values), exists: true };
-  }
-
   const stored = readStored();
   const authUser = stored.user;
 
@@ -421,8 +413,6 @@ export async function saveMyProfile(values, previousProfile) {
 }
 
 export function useHeaderIdentity(authUser) {
-  useStoredJson(PROFILE_KEY, EMPTY_CACHE);
-
   const [, setTick] = useState(0);
 
   useEffect(
@@ -431,7 +421,7 @@ export function useHeaderIdentity(authUser) {
   );
 
   useEffect(() => {
-    if (USE_MOCK || !getToken()) return undefined;
+    if (!getToken()) return undefined;
 
     const cached = readCachedApiProfile(authUser);
 
@@ -441,10 +431,6 @@ export function useHeaderIdentity(authUser) {
 
     return undefined;
   }, [authUser]);
-
-  if (USE_MOCK) {
-    return getProfile();
-  }
 
   const cached = readCachedApiProfile(authUser);
 

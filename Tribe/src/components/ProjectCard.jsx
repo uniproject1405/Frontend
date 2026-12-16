@@ -37,10 +37,14 @@ export default function ProjectCard({ project, onEdit, onClose, onRequests, dens
       >
         درخواست‌ها{pending ? ` (${fa(pending)})` : ""}
       </Button>
-      {/* A closed project cannot be closed again, so the action disappears. */}
-      {!isClosed && (
+      {/* A closed project cannot be closed again, so show a muted disabled indicator to keep card rows aligned. */}
+      {!isClosed ? (
         <Button variant="text" size="small" color="error" onClick={() => onClose?.(project)} startIcon={<LockOutlinedIcon />}>
           بستن پروژه
+        </Button>
+      ) : (
+        <Button variant="text" size="small" disabled startIcon={<LockOutlinedIcon />}>
+          پروژه بسته شده
         </Button>
       )}
     </Box>
@@ -72,12 +76,13 @@ export default function ProjectCard({ project, onEdit, onClose, onRequests, dens
           </Box>
           <Typography
             variant="h6"
+            dir="auto"
             sx={{ fontWeight: 700, color: NAVY, lineHeight: 1.5, mb: dense ? 0.5 : 1, fontSize: dense ? 17 : undefined, overflowWrap: "anywhere", ...clamp(dense ? 1 : 2) }}
           >
             {project.title || "پروژه بدون عنوان"}
           </Typography>
           {summary && (
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.9, mb: dense ? 0 : 2, ...clamp(dense ? 1 : 2) }}>
+            <Typography variant="body2" dir="auto" color="text.secondary" sx={{ lineHeight: 1.9, mb: dense ? 0 : 2, ...clamp(dense ? 1 : 2) }}>
               {summary}
             </Typography>
           )}
