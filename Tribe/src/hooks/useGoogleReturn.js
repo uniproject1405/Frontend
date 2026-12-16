@@ -2,20 +2,21 @@ import { useEffect } from "react";
 import { authService } from "../services/authService.js";
 import { useAuth } from "./useAuth.js";
 
-// Negar's Google flow: start at the backend, come back with ?token= (or ?error=).
-// Returns a click handler; onInfo/onError show messages on the page.
+// The backend redirects with a short-lived, single-use google_code (never JWTs).
 export function useGoogleReturn(mode, onError, onInfo) {
   const { completeGoogleLogin } = useAuth();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const token = params.get("token");
+    const code = params.get("google_code");
     const error = params.get("error");
-    if (!token && !error) return;
+    if (!code && !error) return;
+
     window.history.replaceState({}, document.title, window.location.pathname);
-    if (token) {
-      const email = params.get("email") || "";
-      completeGoogleLogin(token, { email, username: params.get("username") || email });
+    if (code) {
+      authService.exchangeGoogleCode(code)
+        .then((session) => completeGoogleLogin(session))
+        .catch((err) => onError(err?.data?.detail || "ورود با گوگل ناموفق بود."));
     } else {
       onError(error);
     }

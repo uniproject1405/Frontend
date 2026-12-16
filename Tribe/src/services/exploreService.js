@@ -13,6 +13,7 @@ const asList = data =>
       ? data.results
       : [];
 
+// Convert API errors into user-friendly messages.
 function toError(error, fallback) {
   if (error instanceof ApiError && error.status === 404) {
     return new Error('اطلاعات موردنظر پیدا نشد.');
@@ -58,7 +59,6 @@ function toProject(project) {
     'عضو Tribe';
 
   const creator = {
-    public_id: rawCreator.public_id || '',
     name: creatorName,
     username:
       rawCreator.username ||
@@ -147,7 +147,8 @@ function buildParams({
     params.set('skill', skill);
   }
 
-  // Backend ExploreProjectsView accepts only "open" or "closed" (rejects "all" with 400).
+  // Backend accepts only open and closed.
+  // Never send "all" to the backend.
   if (status === 'open' || status === 'closed') {
     params.set('status', status);
   }
@@ -192,6 +193,23 @@ async function loadProjects() {
 const wait = (ms = 300) =>
   new Promise(resolve => setTimeout(resolve, ms));
 
+// Fetch projects by status from backend.
+async function fetchProjectsByStatus(filters, status) {
+  const params = buildParams({
+    ...filters,
+    status,
+  });
+
+  const query = params.toString();
+
+  const data = await request(
+    `/api/projects/explore/${query ? `?${query}` : ''}`,
+    { auth: false }
+  );
+
+  return asList(data).map(toProject);
+}
+
 // GET Explore projects with filters.
 export async function getExploreProjects(filters = {}) {
   const {
@@ -202,33 +220,33 @@ export async function getExploreProjects(filters = {}) {
 
   if (!USE_MOCK) {
     try {
-      if (!status || status === 'all') {
-        const openParams = buildParams({ ...filters, status: 'open' }).toString();
-        const closedParams = buildParams({ ...filters, status: 'closed' }).toString();
-        const [openData, closedData] = await Promise.all([
-          request(`/api/projects/explore/?${openParams}`, { auth: false }),
-          request(`/api/projects/explore/?${closedParams}`, { auth: false }),
-        ]);
-        const merged = [...asList(openData), ...asList(closedData)].map(toProject);
-        const seen = new Set();
-        return merged
-          .filter((item) => {
-            const key = String(item.id);
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          })
-          .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      // If user selected open projects.
+      if (status === 'open') {
+        return await fetchProjectsByStatus(filters, 'open');
       }
 
-      const params = buildParams(filters);
-      const query = params.toString();
-      const data = await request(
-        `/api/projects/explore/${query ? `?${query}` : ''}`,
-        { auth: false }
-      );
+      // If user selected closed projects.
+      if (status === 'closed') {
+        return await fetchProjectsByStatus(filters, 'closed');
+      }
 
-      return asList(data).map(toProject);
+      // If user selected all projects,
+      // fetch open and closed separately.
+      const [openProjects, closedProjects] =
+        await Promise.all([
+          fetchProjectsByStatus(filters, 'open'),
+          fetchProjectsByStatus(filters, 'closed'),
+        ]);
+
+      // Combine and sort projects by creation date.
+      return [...openProjects, ...closedProjects]
+        .sort((a, b) => {
+          return (
+            new Date(b.createdAt || 0) -
+            new Date(a.createdAt || 0)
+          );
+        });
+
     } catch (error) {
       throw toError(
         error,
@@ -237,6 +255,7 @@ export async function getExploreProjects(filters = {}) {
     }
   }
 
+  // Mock mode.
   await wait();
 
   const query = search.trim().toLowerCase();
@@ -250,14 +269,20 @@ export async function getExploreProjects(filters = {}) {
     const matchesSkill =
       !skill ||
       (project.requiredSkills || []).some(
-        item => String(item).toLowerCase() === skill.toLowerCase()
+        item =>
+          String(item).toLowerCase() === skill.toLowerCase()
       );
 
     const matchesStatus =
       !status ||
+      status === 'all' ||
       project.status === status;
 
-    return matchesSearch && matchesSkill && matchesStatus;
+    return (
+      matchesSearch &&
+      matchesSkill &&
+      matchesStatus
+    );
   });
 }
 
@@ -271,6 +296,7 @@ export async function getExploreProjectById(projectId) {
       );
 
       return toProject(data);
+
     } catch (error) {
       throw toError(error, 'پروژه پیدا نشد.');
     }

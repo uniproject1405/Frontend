@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ApiError, request as apiRequest } from "./apiClient";
 import { PROFILE_KEY, getProfile, saveProfile } from "./currentUser";
 import { emitChange, subscribe, useStoredJson } from "./store";
-import { getToken, readStored, updateStoredTokens } from "../utils/tokenStorage";
+import { getToken, readStored, updateStoredUser } from "../utils/tokenStorage";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 const API_PROFILE_KEY = "tribe_api_profile";
@@ -69,7 +69,11 @@ function emptyApiProfile(user, exists = false) {
     skills: [],
     mentoringSkills: [],
     helpTopics: [],
-    links: { github: "", linkedin: "", email: user?.email || "" },
+    links: {
+      github: "",
+      linkedin: "",
+      email: user?.email || ""
+    },
     openToCollab: { enabled: false, note: "" },
     availableToHelp: { enabled: false, note: "" },
   };
@@ -77,7 +81,10 @@ function emptyApiProfile(user, exists = false) {
 
 function normalizeBackendProfile(data, user) {
   const links = data?.contact_links || {};
-  const mentoringSkills = Array.isArray(data?.mentoring_skills) ? data.mentoring_skills : [];
+  const mentoringSkills = Array.isArray(data?.mentoring_skills)
+    ? data.mentoring_skills
+    : [];
+
   return {
     exists: true,
     public_id: data?.public_id || user?.profile_public_id || null,
@@ -108,14 +115,23 @@ function normalizeBackendProfile(data, user) {
 }
 
 function ownerKey(user) {
-  return String(user?.email || user?.username || "").toLowerCase();
+  return String(
+    user?.email || user?.username || ""
+  ).toLowerCase();
 }
 
 function readCachedApiProfile(user) {
   try {
-    const raw = JSON.parse(localStorage.getItem(API_PROFILE_KEY));
+    const raw = JSON.parse(
+      localStorage.getItem(API_PROFILE_KEY)
+    );
+
     if (!raw || typeof raw !== "object") return null;
-    if (user && raw.owner && raw.owner !== ownerKey(user)) return null;
+
+    if (user && raw.owner && raw.owner !== ownerKey(user)) {
+      return null;
+    }
+
     return raw.profile || null;
   } catch {
     return null;
@@ -126,8 +142,12 @@ function writeCachedApiProfile(profile, user) {
   try {
     localStorage.setItem(
       API_PROFILE_KEY,
-      JSON.stringify({ owner: ownerKey(user), profile })
+      JSON.stringify({
+        owner: ownerKey(user),
+        profile
+      })
     );
+
     emitChange();
   } catch {
     /* ignore storage failures */
@@ -149,10 +169,13 @@ export async function fetchMyProfile(authUser) {
   if (USE_MOCK) {
     return { ...getProfile(), exists: true };
   }
+
   const user = authUser || readStored().user;
+
   if (!getToken()) {
     return emptyApiProfile(user, false);
   }
+
   if (!inflightProfileFetch) {
     inflightProfileFetch = (async () => {
       try {
@@ -167,19 +190,27 @@ export async function fetchMyProfile(authUser) {
 
         const normalized = normalizeBackendProfile(profileData, user);
         writeCachedApiProfile(normalized, user);
+
         return normalized;
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
           const starter = emptyApiProfile(user, false);
+
           writeCachedApiProfile(starter, user);
+
           return starter;
         }
-        throw toFriendlyProfileError(error, "دریافت پروفایل با خطا مواجه شد.");
+
+        throw toFriendlyProfileError(
+          error,
+          "دریافت پروفایل با خطا مواجه شد."
+        );
       } finally {
         inflightProfileFetch = null;
       }
     })();
   }
+
   return inflightProfileFetch;
 }
 
@@ -190,26 +221,50 @@ export async function saveMyProfile(values, previousProfile) {
 
   const stored = readStored();
   const authUser = stored.user;
+
   const cleanName = (values.name || "").trim();
   const cleanHeadline = (values.headline || "").trim();
-  const cleanUsername = (values.username || "").trim().replace(/^@/, "");
-  const cleanSkills = (Array.isArray(values.skills) ? values.skills : [])
+
+  const cleanUsername = (values.username || "")
+    .trim()
+    .replace(/^@/, "");
+
+  const cleanSkills = (
+    Array.isArray(values.skills) ? values.skills : []
+  )
     .map((s) => String(s).trim())
     .filter(Boolean);
-  const mentoringEnabled = Boolean(values.availableToHelp?.enabled);
-  const rawMentoring = (Array.isArray(values.helpTopics) ? values.helpTopics : [])
+
+  const mentoringEnabled = Boolean(
+    values.availableToHelp?.enabled
+  );
+
+  const rawMentoring = (
+    Array.isArray(values.helpTopics) ? values.helpTopics : []
+  )
     .map((s) => String(s).trim())
     .filter(Boolean);
+
   const nextMentoring = mentoringEnabled
-    ? (rawMentoring.length > 0 ? rawMentoring : cleanSkills.filter((s) => ENGLISH_SKILL_RE.test(s)))
+    ? (
+        rawMentoring.length > 0
+          ? rawMentoring
+          : cleanSkills.filter((s) => ENGLISH_SKILL_RE.test(s))
+      )
     : rawMentoring;
 
   if (cleanName.length < 2) {
-    throw new Error("نام و نام خانوادگی باید حداقل ۲ کاراکتر باشد.");
+    throw new Error(
+      "نام و نام خانوادگی باید حداقل ۲ کاراکتر باشد."
+    );
   }
+
   if (cleanHeadline.length < 2) {
-    throw new Error("عنوان شغلی (عنوان کوتاه) باید حداقل ۲ کاراکتر باشد.");
+    throw new Error(
+      "عنوان شغلی (عنوان کوتاه) باید حداقل ۲ کاراکتر باشد."
+    );
   }
+
   if (cleanSkills.length === 0) {
     throw new Error("حداقل یک مهارت انگلیسی اضافه کنید.");
   }
@@ -217,23 +272,43 @@ export async function saveMyProfile(values, previousProfile) {
     throw new Error("حداکثر می‌توانید ۲۰ مهارت اضافه کنید.");
   }
   if (mentoringEnabled && nextMentoring.length === 0) {
-    throw new Error("وقتی «آماده‌ی کمک به دیگران هستم» فعال است، حداقل یک مهارت انگلیسی وارد کنید.");
+    throw new Error(
+      "وقتی «آماده‌ی کمک به دیگران هستم» فعال است، حداقل یک مهارت انگلیسی وارد کنید."
+    );
   }
 
   const body = {
     name: cleanName,
     job_title: cleanHeadline,
-    bio: (values.about || values.summary || "").trim().slice(0, 300),
+    bio: (values.about || values.summary || "")
+      .trim()
+      .slice(0, 300),
+
     skills: cleanSkills,
+
     contact_links: {
       email: (values.links?.email || "").trim(),
       linkedin: (values.links?.linkedin || "").trim(),
       github: (values.links?.github || "").trim(),
     },
-    open_to_collaboration: Boolean(values.openToCollab?.enabled),
-    collaboration_description: (values.openToCollab?.note || "").trim().slice(0, 500),
+
+    open_to_collaboration: Boolean(
+      values.openToCollab?.enabled
+    ),
+
+    collaboration_description: (
+      values.openToCollab?.note || ""
+    )
+      .trim()
+      .slice(0, 500),
+
     open_to_mentoring: mentoringEnabled,
-    additional_information: (values.availableToHelp?.note || "").trim().slice(0, 500),
+
+    additional_information: (
+      values.availableToHelp?.note || ""
+    )
+      .trim()
+      .slice(0, 500),
   };
 
   if (cleanUsername) {
@@ -241,21 +316,43 @@ export async function saveMyProfile(values, previousProfile) {
   }
 
   const exists = Boolean(previousProfile?.exists);
+
   if (exists) {
-    const prevList = Array.isArray(previousProfile?.mentoringSkills)
+    const prevList = Array.isArray(
+      previousProfile?.mentoringSkills
+    )
       ? previousProfile.mentoringSkills
       : [];
-    const prevSet = new Map(prevList.map((s) => [s.toLowerCase(), s]));
-    const nextSet = new Map(nextMentoring.map((s) => [s.toLowerCase(), s]));
+
+    const prevSet = new Map(
+      prevList.map((s) => [s.toLowerCase(), s])
+    );
+
+    const nextSet = new Map(
+      nextMentoring.map((s) => [s.toLowerCase(), s])
+    );
+
     const addMentoring = [...nextSet.entries()]
       .filter(([k]) => !prevSet.has(k))
       .map(([, v]) => v);
+
     const removeMentoring = [...prevSet.entries()]
       .filter(([k]) => !nextSet.has(k))
       .map(([, v]) => v);
-    if (addMentoring.length) body.add_mentoring_skills = addMentoring;
-    if (removeMentoring.length) body.remove_mentoring_skills = removeMentoring;
-    if (!values.avatarFile && !values.avatarUrl && previousProfile?.avatarUrl) {
+
+    if (addMentoring.length) {
+      body.add_mentoring_skills = addMentoring;
+    }
+
+    if (removeMentoring.length) {
+      body.remove_mentoring_skills = removeMentoring;
+    }
+
+    if (
+      !values.avatarFile &&
+      !values.avatarUrl &&
+      previousProfile?.avatarUrl
+    ) {
       body.avatar = null;
     }
   } else {
@@ -263,50 +360,89 @@ export async function saveMyProfile(values, previousProfile) {
   }
 
   let savedRaw;
+
   try {
     if (exists) {
       savedRaw = await apiRequest("/api/users/me/", { method: "PATCH", body });
+      savedRaw = await apiRequest("/api/users/profile/", {
+        method: "PATCH",
+        body,
+      });
     } else {
-      const res = await apiRequest("/api/users/me/profile/", { method: "POST", body });
+      const res = await apiRequest("/api/users/me/profile/", {
+        method: "POST",
+        body,
+      });
+
       savedRaw = res?.profile || res;
     }
 
     if (values.avatarFile) {
       const formData = new FormData();
+
       formData.append("avatar", values.avatarFile);
       savedRaw = await apiRequest("/api/users/me/", { method: "PATCH", body: formData });
+      savedRaw = await apiRequest("/api/users/profile/", {
+        method: "PATCH",
+        body: formData,
+      });
     }
   } catch (error) {
-    throw toFriendlyProfileError(error, "ذخیره‌ی تغییرات پروفایل انجام نشد.");
+    throw toFriendlyProfileError(
+      error,
+      "ذخیره‌ی تغییرات پروفایل انجام نشد."
+    );
   }
 
   const nextUser = {
     ...(authUser || {}),
-    username: savedRaw?.username || cleanUsername || authUser?.username || "",
-    profile_public_id: savedRaw?.public_id || authUser?.profile_public_id || null,
+
+    username:
+      savedRaw?.username ||
+      cleanUsername ||
+      authUser?.username ||
+      "",
+
+    profile_public_id:
+      savedRaw?.public_id ||
+      authUser?.profile_public_id ||
+      null,
   };
+
   if (stored.token) {
-    updateStoredTokens({ user: nextUser });
+    updateStoredUser(nextUser);
   }
   const profileData = savedRaw.profile ?? savedRaw;
   const normalized = normalizeBackendProfile(profileData, nextUser);
+  const normalized = normalizeBackendProfile(
+    savedRaw,
+    nextUser
+  );
 
   writeCachedApiProfile(normalized, nextUser);
+
   return normalized;
 }
 
 export function useHeaderIdentity(authUser) {
   useStoredJson(PROFILE_KEY, EMPTY_CACHE);
+
   const [, setTick] = useState(0);
 
-  useEffect(() => subscribe(() => setTick((t) => t + 1)), []);
+  useEffect(
+    () => subscribe(() => setTick((t) => t + 1)),
+    []
+  );
 
   useEffect(() => {
     if (USE_MOCK || !getToken()) return undefined;
+
     const cached = readCachedApiProfile(authUser);
+
     if (!cached) {
       fetchMyProfile(authUser).catch(() => {});
     }
+
     return undefined;
   }, [authUser]);
 
@@ -315,6 +451,11 @@ export function useHeaderIdentity(authUser) {
   }
 
   const cached = readCachedApiProfile(authUser);
+
   if (cached) return cached;
-  return emptyApiProfile(authUser, Boolean(authUser?.profile_public_id));
+
+  return emptyApiProfile(
+    authUser,
+    Boolean(authUser?.profile_public_id)
+  );
 }
