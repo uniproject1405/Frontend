@@ -19,11 +19,11 @@ import {
   Typography,
 } from "@mui/material";
 
-import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import PageBackNav from "../components/PageBackNav";
 
 import {
   deleteProject,
@@ -33,7 +33,12 @@ import {
 
 function EditProject() {
   const { projectId } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
+  const originTrail =
+    Array.isArray(location.state?.trail) && location.state.trail.length > 0
+      ? location.state.trail
+      : [{ label: "پروژه‌های من", to: "/my-projects" }];
 
   const [formData, setFormData] = useState({
     title: "",
@@ -240,14 +245,10 @@ function EditProject() {
 
   return (
     <Box sx={{ width: "100%", maxWidth: 1200, mx: "auto", minWidth: 0, px: { xs: 0, sm: 1 } }}>
-      <Button
-        component={Link}
-        to="/my-projects"
-        startIcon={<ArrowForwardRoundedIcon />}
-        sx={{ mb: 2.5, borderRadius: "8px", fontWeight: 600 }}
-      >
-        بازگشت به پروژه‌های من
-      </Button>
+      <PageBackNav
+        trail={originTrail}
+        currentLabel={formData.title ? `ویرایش ${formData.title}` : "ویرایش پروژه"}
+      />
 
       <Stack spacing={1} sx={{ mb: 3 }}>
         <Typography

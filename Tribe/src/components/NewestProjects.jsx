@@ -198,7 +198,10 @@ export default function NewestProjects() {
                   scrollSnapAlign: "start",
                 }}
               >
-                <ExploreProjectCard project={project} />
+                <ExploreProjectCard
+                  project={project}
+                  originTrail={[{ label: "خانه", to: "/" }]}
+                />
               </Box>
             ))}
           </Box>

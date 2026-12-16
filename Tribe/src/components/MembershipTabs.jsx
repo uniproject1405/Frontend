@@ -13,11 +13,11 @@ import { getJoinedProjects, getMyRequests, useMyStats, withdrawRequest } from ".
 const statusLabel = { pending: "در انتظار", accepted: "پذیرفته شد", rejected: "پذیرفته نشد" };
 const statusColor = { pending: "default", accepted: "success", rejected: "default" };
 
-function Row({ to, title, meta, action, children }) {
+function Row({ to, state, title, meta, action, children }) {
   return (
     <Card variant="outlined" sx={{ position: "relative", p: 2.5, borderRadius: 3, display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap", transition: "transform .15s", "&:hover": { transform: "translateY(-2px)" } }}>
       <Box sx={{ flex: 1, minWidth: 180 }}>
-        <Typography component={RouterLink} to={to} sx={{ fontWeight: 600, color: "text.primary", textDecoration: "none", "&:hover": { textDecoration: "underline" }, "&::after": { content: '""', position: "absolute", inset: 0 } }}>
+        <Typography component={RouterLink} to={to} state={state} sx={{ fontWeight: 600, color: "text.primary", textDecoration: "none", "&:hover": { textDecoration: "underline" }, "&::after": { content: '""', position: "absolute", inset: 0 } }}>
           {title}
         </Typography>
         <Typography variant="body2" component="div" color="text.secondary">{meta}</Typography>
@@ -95,6 +95,7 @@ function MembershipTabs({ tab, onToast }) {
             key={project.id}
             project={{ ...project, accepted: memberCount, creator: { name: owner.name, username: owner.username, role: owner.headline } }}
             note={`عضو از ${formatDate(joinedAt)}`}
+            originTrail={[{ label: "پروژه‌های من (عضوشده)", to: "/my-projects?tab=joined" }]}
           />
         ))}
       </Box>
@@ -109,6 +110,7 @@ function MembershipTabs({ tab, onToast }) {
           <Row
             key={x.request.id}
             to={`/projects/${x.project.id}`}
+            state={{ trail: [{ label: "پروژه‌های من (درخواست‌ها)", to: "/my-projects?tab=requests" }] }}
             title={x.project.title}
             meta={<Chip size="small" variant="outlined" label={statusLabel[x.request.status]} color={statusColor[x.request.status]} />}
             action={x.request.status === "pending" && <Button color="inherit" sx={{ position: "relative", zIndex: 1, color: "text.secondary" }} onClick={() => setToWithdraw(x)}>پس گرفتن</Button>}
