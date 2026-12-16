@@ -7,7 +7,7 @@ export function emitChange() {
   listeners.forEach((listener) => listener());
 }
 
-export function subscribe(listener) {
+function subscribe(listener) {
   listeners.add(listener);
   window.addEventListener("storage", listener);
   return () => {

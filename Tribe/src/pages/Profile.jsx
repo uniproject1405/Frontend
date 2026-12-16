@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import {
   Alert,
   Avatar,
@@ -10,14 +11,16 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
 
 import ExploreProjectCard from '../components/ExploreProjectCard';
 import ProfileEditDialog from '../components/ProfileEditDialog';
 
-import { useAuth } from '../hooks/useAuth.js';
-import currentUser from '../services/currentUser';
-import { fetchMyProfile, saveMyProfile } from '../services/profileService';
+import currentUser, {
+  getProfile,
+  saveProfile,
+} from '../services/currentUser';
 
 import {
   getJoinedProjects,
@@ -25,10 +28,8 @@ import {
   readRequests,
 } from '../services/membershipService';
 
-import { getMyProjects } from '../services/projectService';
+import { getMyProjects } from '../services/mockProjectService';
 import { fa } from '../utils/fa';
-
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 const NAVY = '#071739';
 const BEIGE = '#E3C39D';
@@ -155,7 +156,6 @@ function prepareProject(project, owner, accepted = 0) {
 }
 
 export default function Profile() {
-  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -166,37 +166,28 @@ export default function Profile() {
 
     async function loadProfile() {
       try {
-        const [profile, allProjects, joinedResults] = await Promise.all([
-          fetchMyProfile(user),
-          getMyProjects().catch(() => []),
-          getJoinedProjects().catch(() => []),
+        const profile = getProfile();
+
+        const [allProjects, joinedResults] = await Promise.all([
+          getMyProjects(),
+          getJoinedProjects(),
         ]);
 
-        let createdProjects;
-        if (USE_MOCK) {
-          const requests = readRequests();
-          createdProjects = allProjects
-            .filter(project => getOwner(project.id).id === currentUser.id)
-            .map(project => {
-              const owner = getOwner(project.id);
-              const accepted = requests.filter(
-                request =>
-                  String(request.projectId) === String(project.id) &&
-                  request.status === 'accepted'
-              ).length;
-              return prepareProject(project, owner, accepted);
-            });
-        } else {
-          createdProjects = allProjects
-            .filter(project => !project.role || project.role === 'creator')
-            .map(project =>
-              prepareProject(
-                project,
-                { name: profile.name, headline: profile.headline },
-                Number(project.accepted_count ?? project.accepted ?? 0) || 0
-              )
-            );
-        }
+        const requests = readRequests();
+
+        const createdProjects = allProjects
+          .filter(project => getOwner(project.id).id === currentUser.id)
+          .map(project => {
+            const owner = getOwner(project.id);
+
+            const accepted = requests.filter(
+              request =>
+                String(request.projectId) === String(project.id) &&
+                request.status === 'accepted'
+            ).length;
+
+            return prepareProject(project, owner, accepted);
+          });
 
         const joinedProjects = joinedResults.map(item =>
           prepareProject(
@@ -227,10 +218,10 @@ export default function Profile() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, []);
 
   const handleSave = async values => {
-    const profile = await saveMyProfile(values, data?.profile);
+    const profile = saveProfile(values);
 
     setData(previous => ({
       ...previous,
@@ -272,19 +263,6 @@ export default function Profile() {
 
         {p && (
           <>
-            {!USE_MOCK && p.exists === false && (
-              <Alert
-                severity="info"
-                sx={{ mb: 3 }}
-                action={
-                  <Button color="inherit" size="small" onClick={() => setEditing(true)}>
-                    تکمیل پروفایل
-                  </Button>
-                }
-              >
-                پروفایل شما هنوز تکمیل نشده است. برای ساخت پروژه یا ارسال درخواست عضویت، نام، عنوان شغلی و حداقل یک مهارت انگلیسی ثبت کنید.
-              </Alert>
-            )}
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
               spacing={3}

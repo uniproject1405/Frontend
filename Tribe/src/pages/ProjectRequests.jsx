@@ -17,7 +17,7 @@ import {
   getProjectById,
   getProjectRequests,
   updateRequestStatus,
-} from '../services/projectService';
+} from '../services/mockProjectService';
 
 import { directory } from '../mocks/owners';
 import { fa } from '../utils/fa';
@@ -100,20 +100,15 @@ export default function ProjectRequests() {
     loadData();
   };
 
-  const acceptedFromRequests = requests.filter(
+  const accepted = requests.filter(
     (request) => request.status === 'accepted'
   ).length;
-
-  const accepted = Math.max(
-    acceptedFromRequests,
-    Number(project?.accepted_count ?? project?.accepted) || 0
-  );
 
   const pendingCount = requests.filter(
     (request) => request.status === 'pending'
   ).length;
 
-  const acceptedCount = acceptedFromRequests;
+  const acceptedCount = accepted;
 
   const rejectedCount = requests.filter(
     (request) => request.status === 'rejected'
@@ -142,7 +137,7 @@ export default function ProjectRequests() {
           request.applicantName ||
           request.userName ||
           request.applicant?.name ||
-          (request.applicantUsername ? `@${request.applicantUsername}` : 'نام متقاضی نامشخص'),
+          'نام متقاضی نامشخص',
         role: person.headline || '',
         appliedAt: request.createdAt,
         skills: Array.isArray(person.skills) ? person.skills : [],
@@ -161,27 +156,9 @@ export default function ProjectRequests() {
 
       setRequests((previous) =>
         previous.map((item) =>
-          String(item.id) === String(request.id)
-            ? {
-                ...item,
-                status: updated?.status || decision,
-                responseMessage: updated?.responseMessage ?? item.responseMessage,
-              }
-            : item
+          String(item.id) === String(updated.id) ? updated : item
         )
       );
-
-      if (decision === 'accepted') {
-        setProject((prev) =>
-          prev
-            ? {
-                ...prev,
-                accepted_count: (Number(prev.accepted_count ?? prev.accepted) || 0) + 1,
-                accepted: (Number(prev.accepted ?? prev.accepted_count) || 0) + 1,
-              }
-            : prev
-        );
-      }
 
       setRecent((previous) => new Set([...previous, request.id]));
 
@@ -245,7 +222,7 @@ export default function ProjectRequests() {
           variant="body2"
           color="text.secondary"
           mt={1}
-          sx={{ lineHeight: 2 }}
+          lineHeight={2}
         >
           درخواست‌های عضویت را بررسی کنید و هم‌تیمی‌های مناسب را به پروژه خود اضافه کنید.
         </Typography>

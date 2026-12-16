@@ -1,15 +1,11 @@
-import { ApiError, BASE_URL, request } from "./apiClient.js";
-import { getRefreshToken, readStored } from "../utils/tokenStorage.js";
+import { ApiError, request } from "./apiClient.js";
+import { readStored, getRefreshToken } from "../utils/tokenStorage.js";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
-// پاسخ ورود/ثبت‌نام بک‌اند: { access, refresh, user: { profile_public_id, email, username } }
+// پاسخ JWT بک‌اند: { access, refresh, user }
 function normalize(data) {
-  return {
-    token: data.access || data.token || null,
-    refresh: data.refresh || null,
-    user: data.user || null,
-  };
+  return { access: data.access, refresh: data.refresh, token: data.access, user: data.user || null };
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -21,7 +17,7 @@ const mockAuthService = {
     await sleep(400);
     if (password === "12345678" || password === "password123") {
       const username = email.split("@")[0] || email;
-      return { token: "mock-token", user: { id: 1, email, username } };
+      return { access: "mock-token", refresh: "mock-refresh", token: "mock-token", user: { id: 1, email, username } };
     }
     throw new ApiError(400, { non_field_errors: ["Invalid credentials."] });
   },
@@ -33,7 +29,7 @@ const mockAuthService = {
     if (name === "نام تکراری") {
       throw new ApiError(400, { username: ["A user with this username already exists."] });
     }
-    return { token: "mock-token", user: { id: 1, email, username: name } };
+    return { access: "mock-token", refresh: "mock-refresh", token: "mock-token", user: { id: 1, email, username: name } };
   },
   async logout() {},
   async me() {
@@ -76,11 +72,11 @@ const realAuthService = {
     return normalize(data);
   },
 
-  // POST /api/users/logout/ ← توکن refresh را در سرور باطل می‌کند
+  // POST /api/users/logout/ ← توکن را در سرور حذف می‌کند
   async logout() {
     const refresh = getRefreshToken();
     if (!refresh) return;
-    await request("/api/users/logout/", { method: "POST", body: { refresh }, auth: false });
+    await request("/api/users/logout/", { method: "POST", body: { refresh }, auth: false, retry: false });
   },
 
   // GET /api/users/me/ ← کاربر فعلی (برای بررسی معتبر بودن توکن)
@@ -92,7 +88,7 @@ const realAuthService = {
   async requestPasswordReset(email) {
     await request("/api/users/password-reset/", {
       method: "POST",
-      body: { email, redirect_url: `${window.location.origin}/reset-password` },
+      body: { email },
       auth: false,
     });
   },
@@ -111,17 +107,11 @@ const realAuthService = {
     });
   },
 
-  // The backend sends Google back to /login?google_code=... (or ?error=)
   async exchangeGoogleCode(code) {
-    const data = await request("/api/users/google/exchange/", {
-      method: "POST",
-      body: { code },
-      auth: false,
-    });
-    return normalize(data);
+    return normalize(await request("/api/users/google/exchange/", { method: "POST", body: { code }, auth: false }));
   },
 
-  googleLoginUrl: (mode) => `${BASE_URL}/api/users/google/login/?mode=${encodeURIComponent(mode)}`,
+  googleLoginUrl: () => "/api/users/google/login/",
 };
 
 export const authService = USE_MOCK ? mockAuthService : realAuthService;

@@ -110,22 +110,6 @@ export async function closeProject(projectId) {
   });
 }
 
-// DELETE project
-export async function deleteProject(projectId) {
-  const projects = getProjects();
-  const nextProjects = projects.filter((item) => String(item.id) !== String(projectId));
-  if (nextProjects.length === projects.length) {
-    throw new Error("پروژه پیدا نشد.");
-  }
-  writeStorage(PROJECTS_KEY, nextProjects);
-
-  const requests = getRequests();
-  const nextRequests = requests.filter((r) => String(r.projectId) !== String(projectId));
-  if (nextRequests.length !== requests.length) {
-    writeStorage(REQUESTS_KEY, nextRequests);
-  }
-}
-
 // GET project requests
 export async function getProjectRequests(projectId) {
   return getRequests().filter(

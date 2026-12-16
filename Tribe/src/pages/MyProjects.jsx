@@ -30,7 +30,6 @@ import ViewListRoundedIcon from "@mui/icons-material/ViewListRounded";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   closeProject,
-  getIncomingRequestCounts,
   getMyProjects,
 } from "../services/projectService";
 import { fa } from "../utils/fa";
@@ -40,10 +39,6 @@ import MyRequestsSection from "../components/requests/MyRequestsSection";
 import CloseProjectDialog from "../components/CloseProjectDialog";
 import currentUser from "../services/currentUser";
 import { getOwner, readRequests, useMyStats } from "../services/membershipService";
-
-const USE_MOCK_PROJECTS =
-  import.meta.env.VITE_USE_MOCK !== "false" &&
-  import.meta.env.VITE_USE_PROJECTS_API !== "true";
 
 const COLORS = {
   navy: "#071739",
@@ -98,33 +93,17 @@ function MyProjects() {
     setStatus("loading");
 
     try {
-      if (USE_MOCK_PROJECTS) {
-        const data = await getMyProjects();
-        // The store holds everyone's projects; this tab lists only the ones you own,
-        // the same rule the Profile page uses. Request counts feed the card badges.
-        const requests = readRequests();
-        const count = (id, state) =>
-          requests.filter((r) => String(r.projectId) === String(id) && r.status === state).length;
-        setProjects(
-          (Array.isArray(data) ? data : [])
-            .filter((p) => getOwner(p.id).id === currentUser.id)
-            .map((p) => ({ ...p, accepted: count(p.id, "accepted"), pending: count(p.id, "pending") }))
-        );
-      } else {
-        const [data, pendingMap] = await Promise.all([
-          getMyProjects(),
-          getIncomingRequestCounts(),
-        ]);
-        setProjects(
-          (Array.isArray(data) ? data : [])
-            .filter((p) => !p.role || p.role === "creator")
-            .map((p) => ({
-              ...p,
-              accepted: Number(p.accepted ?? p.accepted_count ?? 0) || 0,
-              pending: pendingMap[String(p.id)] ?? 0,
-            }))
-        );
-      }
+      const data = await getMyProjects();
+      // The store holds everyone's projects; this tab lists only the ones you own,
+      // the same rule the Profile page uses. Request counts feed the card badges.
+      const requests = readRequests();
+      const count = (id, state) =>
+        requests.filter((r) => String(r.projectId) === String(id) && r.status === state).length;
+      setProjects(
+        (Array.isArray(data) ? data : [])
+          .filter((p) => getOwner(p.id).id === currentUser.id)
+          .map((p) => ({ ...p, accepted: count(p.id, "accepted"), pending: count(p.id, "pending") }))
+      );
       setStatus("success");
     } catch (error) {
       console.error("Failed to load projects:", error);
