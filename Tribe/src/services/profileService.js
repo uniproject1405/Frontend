@@ -414,10 +414,6 @@ export async function saveMyProfile(values, previousProfile) {
   }
   const profileData = savedRaw.profile ?? savedRaw;
   const normalized = normalizeBackendProfile(profileData, nextUser);
-  const normalized = normalizeBackendProfile(
-    savedRaw,
-    nextUser
-  );
 
   writeCachedApiProfile(normalized, nextUser);
 
