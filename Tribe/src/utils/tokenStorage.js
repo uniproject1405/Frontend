@@ -1,230 +1,50 @@
+/*
+  تنها جایی که توکن و کاربر در مرورگر ذخیره/خوانده/پاک می‌شود.
+  «مرا به خاطر بسپار» → localStorage، در غیر این صورت sessionStorage (تا بستن تب).
+*/
+const stores = () => [localStorage, sessionStorage];
 
-const SESSION_KEY = "tribe_auth_session";
-const CHANGE_EVENT = "tribe:auth-changed";
-
-const LEGACY_KEYS = [
-  "access",
-  "refresh",
-  "token",
-  "user",
-];
-
-const stores = () => [
-  localStorage,
-  sessionStorage,
-];
-
-function createSessionId() {
-  return globalThis.crypto?.randomUUID?.() ??
-    `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function parseJSON(value) {
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
-}
-
-function readSession(store) {
-  const session = parseJSON(
-    store.getItem(SESSION_KEY)
-  );
-
-  if (session?.access) {
-    return session;
-  }
-
-  const access =
-    store.getItem("access") ||
-    store.getItem("token");
-
-  if (!access) return null;
-
-  const refresh = store.getItem("refresh");
-
-  return {
-    id: `legacy:${refresh || access}`,
-    access,
-    refresh,
-    user: parseJSON(store.getItem("user")),
-  };
-}
-
-function activeStore() {
-  return readSession(localStorage)
-    ? localStorage
-    : sessionStorage;
-}
-
-function notifyAuthChanged() {
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
-function removeSession(store) {
-  store.removeItem(SESSION_KEY);
-
-  for (const key of LEGACY_KEYS) {
-    store.removeItem(key);
-  }
-}
-
-function writeSession(store, session) {
-  store.setItem(
-    SESSION_KEY,
-    JSON.stringify(session)
-  );
-
-  for (const key of LEGACY_KEYS) {
-    store.removeItem(key);
-  }
-
-  notifyAuthChanged();
-}
-
-export function subscribeAuthChanges(listener) {
-  const handleChange = () => {
-    listener(readStored());
-  };
-
-  const handleStorage = (event) => {
-    if (
-      event.key === null ||
-      event.key === SESSION_KEY ||
-      LEGACY_KEYS.includes(event.key)
-    ) {
-      handleChange();
-    }
-  };
-
-  window.addEventListener(
-    CHANGE_EVENT,
-    handleChange
-  );
-
-  window.addEventListener(
-    "storage",
-    handleStorage
-  );
-
-  return () => {
-    window.removeEventListener(
-      CHANGE_EVENT,
-      handleChange
-    );
-
-    window.removeEventListener(
-      "storage",
-      handleStorage
-    );
-  };
-}
-
-export function getSessionScope() {
-  const store = activeStore();
-  const session = readSession(store);
-
-  if (!session) return null;
-
-  const type = store === localStorage
-    ? "persistent"
-    : "temporary";
-
-  return `${type}:${session.id}`;
-}
-
-export function getAccessToken() {
-  return readSession(activeStore())?.access ?? null;
+export function getToken() {
+  return localStorage.getItem("token") || sessionStorage.getItem("token");
 }
 
 export function getRefreshToken() {
-  return readSession(activeStore())?.refresh ?? null;
+  return localStorage.getItem("refresh") || sessionStorage.getItem("refresh");
 }
 
-export const getToken = getAccessToken;
-
 export function readStored() {
-  const session = readSession(activeStore());
-
+  const store = localStorage.getItem("token") ? localStorage : sessionStorage;
+  let user = null;
+  try {
+    user = JSON.parse(store.getItem("user"));
+  } catch {
+    /* نامعتبر */
+  }
   return {
-    access: session?.access ?? null,
-    refresh: session?.refresh ?? null,
-    token: session?.access ?? null,
-    user: session?.user ?? null,
+    token: store.getItem("token"),
+    refresh: store.getItem("refresh"),
+    user,
   };
 }
 
-export function saveTokens({ access, refresh }) {
-  const store = activeStore();
-  const current = readSession(store);
-
-  if (!current) return false;
-
-  writeSession(store, {
-    ...current,
-    access: access || current.access,
-    refresh: refresh || current.refresh,
-  });
-
-  return true;
+export function saveStored({ token, refresh = null, user }, remember = true) {
+  clearStored();
+  const store = remember ? localStorage : sessionStorage;
+  if (token) store.setItem("token", token);
+  if (refresh) store.setItem("refresh", refresh);
+  store.setItem("user", JSON.stringify(user));
 }
 
-export function updateStoredUser(
-  user,
-  expectedScope = getSessionScope()
-) {
-  if (
-    !expectedScope ||
-    getSessionScope() !== expectedScope
-  ) {
-    return false;
-  }
-
-  const store = activeStore();
-  const current = readSession(store);
-
-  if (!current) return false;
-
-  writeSession(store, {
-    ...current,
-    user,
-  });
-
-  return true;
-}
-
-export function saveStored(
-  { access, refresh, token, user },
-  remember = true
-) {
-  const accessToken = access || token;
-
-  for (const store of stores()) {
-    removeSession(store);
-  }
-
-  if (!accessToken) {
-    notifyAuthChanged();
-    return;
-  }
-
-  const store = remember
-    ? localStorage
-    : sessionStorage;
-
-  writeSession(store, {
-    id: createSessionId(),
-    access: accessToken,
-    refresh: refresh ?? null,
-    user: user ?? null,
-  });
+export function updateStoredTokens({ token, refresh }) {
+  const store = localStorage.getItem("token") || localStorage.getItem("refresh") ? localStorage : sessionStorage;
+  if (token) store.setItem("token", token);
+  if (refresh) store.setItem("refresh", refresh);
 }
 
 export function clearStored() {
   for (const store of stores()) {
-    removeSession(store);
+    store.removeItem("token");
+    store.removeItem("refresh");
+    store.removeItem("user");
   }
-
-  notifyAuthChanged();
 }

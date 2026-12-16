@@ -29,7 +29,7 @@ export function getErrorMessage(error, mode = "login") {
   if (mode === "reset" && error.status === 400) {
     if (error.data?.new_password) return "رمز عبور باید حداقل ۸ نویسه باشد.";
     if (error.data?.confirm_password) return "تکرار رمز عبور با رمز عبور یکسان نیست.";
-    return "لینک بازیابی معتبر نیست یا منقضی شده است."
+    return "لینک بازیابی نامعتبر است یا منقضی شده است. دوباره درخواست بدهید.";
   }
-  return "مشکلی پیش آمد. دوباره تلاش کنید."
+  return "مشکلی پیش آمد. کمی بعد دوباره امتحان کنید.";
 }

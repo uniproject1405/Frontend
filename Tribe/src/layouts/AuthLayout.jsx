@@ -3,7 +3,6 @@ import { Link as RouterLink } from "react-router";
 import { Box, Link, Paper, Typography } from "@mui/material";
 
 import HeroVisual from "../components/HeroVisual.jsx";
-import RecoveryVisual from "../components/RecoveryVisual.jsx";
 import "../styles/auth.css";
 import logo from "../assets/logo/tribe-logo.svg";
 
@@ -21,7 +20,7 @@ export default function AuthLayout({
   children,
 }) {
   return (
-    <Box className={`auth-page ${showcase.variant === "recovery" ? "auth-page--recovery" : ""}`}>
+    <Box className="auth-page">
       {/* لوگو در گوشه بالا سمت چپ */}
       <Box component={RouterLink} to="/" className="auth-logo" aria-label="Tribe">
         <img src={logo} alt="Tribe" />
@@ -43,7 +42,7 @@ export default function AuthLayout({
             </Typography>
           </Box>
 
-          {showcase.variant === "recovery" ? <RecoveryVisual /> : <HeroVisual />}
+          <HeroVisual />
         </Box>
       </Box>
 
