@@ -120,6 +120,27 @@ const tribeTheme = createTheme({
         }),
       },
     },
+
+    // Prevent MUI dropdowns/selects/menus from locking body scroll & shifting page width.
+    MuiMenu: {
+      defaultProps: {
+        disableScrollLock: true,
+      },
+    },
+
+    MuiPopover: {
+      defaultProps: {
+        disableScrollLock: true,
+      },
+    },
+
+    MuiSelect: {
+      defaultProps: {
+        MenuProps: {
+          disableScrollLock: true,
+        },
+      },
+    },
   },
 
 });
