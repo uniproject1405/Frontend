@@ -265,37 +265,14 @@ function MyProjects({ initialCreateOpen = false }) {
       </Snackbar>
 
       {/* Same heading shape as Explore, so My Projects reads as part of one app. */}
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={2}
-        sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, mb: 3 }}
-      >
-        <Box>
-          <Typography variant="h4" component="h1" color={COLORS.navy} sx={{ fontWeight: 800 }}>
-            پروژه‌های من
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            پروژه‌هایی که ساخته‌اید، تیم‌هایی که عضوشان هستید و درخواست‌هایتان، در یک جا.
-          </Typography>
-        </Box>
-        <Button
-          variant="contained"
-          startIcon={<AddRoundedIcon />}
-          onClick={() => setCreateOpen(true)}
-          sx={{
-            bgcolor: COLORS.navy,
-            borderRadius: "10px",
-            px: 2.5,
-            py: 1.1,
-            fontWeight: 700,
-            whiteSpace: "nowrap",
-            alignSelf: { xs: "flex-start", sm: "auto" },
-            "&:hover": { bgcolor: "#0E2452" },
-          }}
-        >
-          ایجاد پروژه جدید
-        </Button>
-      </Stack>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h4" component="h1" color={COLORS.navy} sx={{ fontWeight: 800 }}>
+          پروژه‌های من
+        </Typography>
+        <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+          پروژه‌هایی که ساخته‌اید، تیم‌هایی که عضوشان هستید و درخواست‌هایتان، در یک جا.
+        </Typography>
+      </Box>
 
       {/* One stat per tab; each opens its tab. Replaces the old sidebar summary. */}
       <Box

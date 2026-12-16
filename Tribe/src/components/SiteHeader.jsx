@@ -46,7 +46,6 @@ const NAV_PUBLIC = [
 
 const NAV_AUTH = [
   ['پروژه‌های من', '/my-projects', true],
-  ['ساخت پروژه', '/create-project', true],
 ];
 
 function HeaderNavLink({ label, to, end }) {
@@ -236,7 +235,7 @@ export default function SiteHeader() {
                 variant="contained"
                 size="small"
                 startIcon={<AddRoundedIcon />}
-                sx={{ ...filled, borderRadius: 2, px: 1.75, display: { xs: 'none', lg: 'inline-flex' } }}
+                sx={{ ...filled, borderRadius: 2, px: 1.75, display: { xs: 'none', md: 'inline-flex' } }}
               >
                 ساخت پروژه
               </Button>
