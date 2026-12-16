@@ -38,7 +38,7 @@ export default function PasswordField({
                   edge="end"
                   className="auth-eye"
                   onClick={() => setShow((prev) => !prev)}
-                  aria-label={show ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
+                  aria-label={show ? "پنهان کردن کاراکترها" : "نمایش کاراکترها"}
                 >
                   {show ? <VisibilityOff /> : <Visibility />}
                 </IconButton>

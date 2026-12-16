@@ -200,6 +200,17 @@ function setLocalConversations(list) {
   }
 }
 
+export function clearChatCache() {
+  if (USE_MOCK) return;
+  try {
+    localStorage.removeItem(CHAT_CONVERSATIONS_KEY);
+    localStorage.removeItem(CHAT_MESSAGES_KEY);
+    emitChange();
+  } catch {
+    /* ignore */
+  }
+}
+
 function getLocalMessages(convId) {
   try {
     const stored = localStorage.getItem(CHAT_MESSAGES_KEY);

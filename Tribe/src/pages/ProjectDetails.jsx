@@ -168,17 +168,17 @@ function ProjectDetailsView({ projectId }) {
           <CreatorRow creator={{ name: owner.name, role: "ایجادکننده‌ی پروژه" }} />
           <StatusChip status={project.status} full={spotsLeft === 0} />
         </Stack>
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: NAVY, wordBreak: "break-word", lineHeight: 1.5 }}>
+        <Typography variant="h4" component="h1" dir="auto" sx={{ fontWeight: 800, color: NAVY, wordBreak: "break-word", lineHeight: 1.5 }}>
           {project.title}
         </Typography>
-        {project.goal && <Typography color="text.secondary" sx={{ mt: 1 }}>{project.goal}</Typography>}
+        {project.goal && <Typography dir="auto" color="text.secondary" sx={{ mt: 1 }}>{project.goal}</Typography>}
       </Card>
 
       <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0,1fr)", md: "minmax(0,1fr) 340px" }, alignItems: "start" }}>
         <Stack spacing={3} sx={{ order: { xs: 2, md: 1 }, minWidth: 0 }}>
           <Card variant="outlined" sx={panel}>
             <Typography variant="h6" component="h2" sx={{ fontWeight: 700, mb: 1 }}>درباره پروژه</Typography>
-            <Typography sx={{ whiteSpace: "pre-line", wordBreak: "break-word", lineHeight: 1.9, mb: 2 }}>{project.description}</Typography>
+            <Typography dir="auto" sx={{ whiteSpace: "pre-line", wordBreak: "break-word", lineHeight: 1.9, mb: 2 }}>{project.description}</Typography>
             <SkillChips skills={project.requiredSkills} />
           </Card>
           {(project.commitment || project.lookingFor?.length > 0 || project.milestones?.length > 0) && (
@@ -214,11 +214,6 @@ function ProjectDetailsView({ projectId }) {
         <Box sx={{ display: { xs: "contents", md: "flex" }, flexDirection: "column", gap: 3, order: { md: 2 }, minWidth: 0, position: { md: "sticky" }, top: { md: 24 } }}>
           <Card variant="outlined" sx={{ ...panel, order: { xs: 1, md: 0 } }}>
             <CapacityMeter accepted={Math.max(project.accepted_count ?? 0, members.length)} capacity={project.capacity} sx={{ mb: 2.5 }} />
-            {project.status === "open" && (
-              <Typography sx={{ fontWeight: 700, mb: 2 }}>
-                {spotsLeft === 0 ? "جای خالی نیست" : `${fa(spotsLeft)} جای خالی برای عضو جدید`}
-              </Typography>
-            )}
             <JoinArea details={details} relation={relation} signedIn={isAuthenticated} onJoin={onJoin} />
             <JoinRequestDialog
               project={project}

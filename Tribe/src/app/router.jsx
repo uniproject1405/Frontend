@@ -16,7 +16,6 @@ import ExploreProjects from "../pages/ExploreProjects";
 import ProjectDetails from "../pages/ProjectDetails";
 import MyProjects from "../pages/MyProjects";
 import ProjectRequests from "../pages/ProjectRequests";
-import CreateProject from "../pages/CreateProject";
 import EditProject from "../pages/EditProject";
 import Notifications from "../pages/Notifications";
 import Profile from "../pages/Profile";
@@ -57,7 +56,7 @@ const router = createBrowserRouter([
       { path: "/my-projects", element: <DashboardLayout><MyProjects /></DashboardLayout> },
       { path: "/my-projects/:projectId/requests", element: <DashboardLayout><ProjectRequests /></DashboardLayout> },
       { path: "/my-projects/:projectId/edit", element: <DashboardLayout><EditProject /></DashboardLayout> },
-      { path: "/create-project", element: <DashboardLayout><CreateProject /></DashboardLayout> },
+      { path: "/create-project", element: <DashboardLayout><MyProjects initialCreateOpen /></DashboardLayout> },
       { path: "/chat", element: <DashboardLayout><Chat /></DashboardLayout> },
       { path: "/notifications", element: <DashboardLayout><Notifications /></DashboardLayout> },
       { path: "/profile", element: <DashboardLayout><Profile /></DashboardLayout> },

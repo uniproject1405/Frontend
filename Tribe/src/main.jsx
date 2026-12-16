@@ -15,7 +15,9 @@ import "./index.css";
 import "./styles/tokens.css";
 import "./styles/motion.css";
 
-ensureSeed();
+if (import.meta.env.VITE_USE_MOCK === "true") {
+  ensureSeed();
+}
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

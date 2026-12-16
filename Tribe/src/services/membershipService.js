@@ -405,20 +405,21 @@ function useBackendMyStats() {
       apiRequest("/api/applications/requests/stats/").catch(() => null),
       apiRequest("/api/projects/my/").catch(() => []),
     ]).then(([s, myProjectsRaw]) => {
-      if (cancelled || !s) return;
+      if (cancelled) return;
+      const statsData = s || {};
       const myProjects = asList(myProjectsRaw);
       const created = myProjects.filter((p) => p.role === "creator").length;
       const joined = myProjects.filter((p) => p.role === "member").length;
-      const byProject = (s.projects_to_review || []).map((item) => ({
+      const byProject = (statsData.projects_to_review || []).map((item) => ({
         project: { id: item.project_public_id, title: item.project_title },
         count: item.pending_count || 0,
       }));
       setStats({
         created,
         joined,
-        waiting: s.sent?.pending ?? 0,
-        notAccepted: s.sent?.rejected ?? 0,
-        toReview: s.received?.pending ?? 0,
+        waiting: statsData.sent?.pending ?? 0,
+        notAccepted: statsData.sent?.rejected ?? 0,
+        toReview: statsData.received?.pending ?? 0,
         byProject,
       });
     });

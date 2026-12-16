@@ -38,7 +38,7 @@ function DashboardLayout({ children }) {
                 to={href}
                 end={end}
                 sx={{
-                  px: 2, py: 1.5, flexShrink: 0, textDecoration: "none", fontSize: 15, color: "#4B6382",
+                  px: { xs: 1.25, sm: 2 }, py: 1.5, flexShrink: 0, textDecoration: "none", fontSize: { xs: 13.5, sm: 15 }, color: "#4B6382",
                   borderBottom: "2px solid transparent", whiteSpace: "nowrap",
                   "&:hover": { color: NAVY },
                   "&.active": { color: NAVY, fontWeight: 700, borderBottomColor: NAVY },

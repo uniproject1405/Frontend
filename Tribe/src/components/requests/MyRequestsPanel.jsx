@@ -80,7 +80,7 @@ export default function MyRequestsPanel({
 
   function handleQueryChange(value) {
     setQuery(value);
-    if (!value.trim()) setSearch("");
+    setSearch(value);
   }
 
   function clearFilters() {

@@ -87,7 +87,10 @@ function normalizeBackendProfile(data, user) {
     bio: data?.bio || "",
     summary: "",
     about: data?.bio || "",
-    avatarUrl: data?.avatar || "",
+    avatarUrl:
+      data?.avatar && !String(data.avatar).includes("default-avatar")
+        ? data.avatar
+        : "",
     skills: Array.isArray(data?.skills) ? data.skills : [],
     mentoringSkills,
     helpTopics: mentoringSkills,

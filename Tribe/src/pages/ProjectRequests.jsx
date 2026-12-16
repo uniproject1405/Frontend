@@ -11,7 +11,7 @@ import {
   Typography,
 } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 
 import {
   getProjectById,
@@ -59,6 +59,8 @@ function EmptyState({ tab, hasRequests }) {
 
 export default function ProjectRequests() {
   const { projectId } = useParams();
+  const location = useLocation();
+  const fromCreated = location.state?.from === 'created';
 
   const [project, setProject] = useState(null);
   const [requests, setRequests] = useState([]);
@@ -213,7 +215,7 @@ export default function ProjectRequests() {
 
       <Button
         component={Link}
-        to="/my-projects?tab=review"
+        to={fromCreated ? '/my-projects' : '/my-projects?tab=review'}
         startIcon={<ArrowForwardIcon />}
         sx={{
           mb: 3,
@@ -221,7 +223,7 @@ export default function ProjectRequests() {
           fontWeight: 700,
         }}
       >
-        بازگشت به درخواست‌های بررسی
+        {fromCreated ? 'بازگشت به پروژه‌های من' : 'بازگشت به درخواست‌های بررسی'}
       </Button>
 
       <Box sx={{ mb: 4 }}>

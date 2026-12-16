@@ -27,7 +27,7 @@ import CloudOffRoundedIcon from "@mui/icons-material/CloudOffRounded";
 import GridViewRoundedIcon from "@mui/icons-material/GridViewRounded";
 import ViewListRoundedIcon from "@mui/icons-material/ViewListRounded";
 
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   closeProject,
   getIncomingRequestCounts,
@@ -38,6 +38,7 @@ import ProjectCard from "../components/ProjectCard";
 import MembershipTabs from "../components/MembershipTabs";
 import MyRequestsSection from "../components/requests/MyRequestsSection";
 import CloseProjectDialog from "../components/CloseProjectDialog";
+import CreateProject from "./CreateProject";
 import currentUser from "../services/currentUser";
 import { getOwner, readRequests, useMyStats } from "../services/membershipService";
 
@@ -69,7 +70,7 @@ function normalizeStatus(project) {
   return "active";
 }
 
-function MyProjects() {
+function MyProjects({ initialCreateOpen = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -82,6 +83,7 @@ function MyProjects() {
 
   const [projects, setProjects] = useState([]);
   const [status, setStatus] = useState("loading");
+  const [createOpen, setCreateOpen] = useState(false);
   const [closeTarget, setCloseTarget] = useState(null);
   const [isClosing, setIsClosing] = useState(false);
   const [closeError, setCloseError] = useState("");
@@ -193,7 +195,8 @@ function MyProjects() {
     if (project?.id == null) return;
 
     navigate(
-      `/my-projects/${encodeURIComponent(project.id)}/requests`
+      `/my-projects/${encodeURIComponent(project.id)}/requests`,
+      { state: { from: "created" } }
     );
   }
 
@@ -271,14 +274,37 @@ function MyProjects() {
       </Snackbar>
 
       {/* Same heading shape as Explore, so My Projects reads as part of one app. */}
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h4" component="h1" color={COLORS.navy} sx={{ fontWeight: 800 }}>
-          پروژه‌های من
-        </Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-          پروژه‌هایی که ساخته‌اید، تیم‌هایی که عضوشان هستید و درخواست‌هایتان، در یک جا.
-        </Typography>
-      </Box>
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={2}
+        sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, mb: 3 }}
+      >
+        <Box>
+          <Typography variant="h4" component="h1" color={COLORS.navy} sx={{ fontWeight: 800 }}>
+            پروژه‌های من
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+            پروژه‌هایی که ساخته‌اید، تیم‌هایی که عضوشان هستید و درخواست‌هایتان، در یک جا.
+          </Typography>
+        </Box>
+        <Button
+          variant="contained"
+          startIcon={<AddRoundedIcon />}
+          onClick={() => setCreateOpen(true)}
+          sx={{
+            bgcolor: COLORS.navy,
+            borderRadius: "10px",
+            px: 2.5,
+            py: 1.1,
+            fontWeight: 700,
+            whiteSpace: "nowrap",
+            alignSelf: { xs: "flex-start", sm: "auto" },
+            "&:hover": { bgcolor: "#0E2452" },
+          }}
+        >
+          ایجاد پروژه جدید
+        </Button>
+      </Stack>
 
       {/* One stat per tab; each opens its tab. Replaces the old sidebar summary. */}
       <Box
@@ -552,8 +578,7 @@ function MyProjects() {
                 </Typography>
 
                 <Button
-                  component={Link}
-                  to="/create-project"
+                  onClick={() => setCreateOpen(true)}
                   variant="contained"
                   startIcon={<AddRoundedIcon />}
                 >
@@ -638,6 +663,20 @@ function MyProjects() {
         isClosing={isClosing}
         error={closeError}
       />
+
+      {(createOpen || initialCreateOpen) && (
+        <CreateProject
+          open
+          onClose={() => {
+            setCreateOpen(false);
+            if (initialCreateOpen) navigate("/my-projects", { replace: true });
+          }}
+          onCreated={async () => {
+            await loadProjects();
+            setToast("پروژه جدید با موفقیت ایجاد شد.");
+          }}
+        />
+      )}
     </Box>
   );
 }

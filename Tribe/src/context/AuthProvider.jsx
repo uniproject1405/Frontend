@@ -3,6 +3,8 @@ import { authService } from "../services/authService.js";
 import { setUnauthorizedHandler } from "../services/apiClient.js";
 import { clearStored, readStored, saveStored, updateStoredTokens } from "../utils/tokenStorage.js";
 import { clearCachedApiProfile } from "../services/profileService.js";
+import { clearChatCache } from "../services/chatService.js";
+import { clearNotificationCache } from "../services/notificationService.js";
 import { AuthContext } from "./AuthContext.js";
 
 /*
@@ -44,6 +46,8 @@ export function AuthProvider({ children }) {
   const clearSession = useCallback(() => {
     clearStored();
     clearCachedApiProfile();
+    clearChatCache();
+    clearNotificationCache();
     setAuth({ token: null, refresh: null, user: null });
   }, []);
 

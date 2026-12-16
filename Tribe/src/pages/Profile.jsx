@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react';
+import { Link as RouterLink } from 'react-router';
 import {
   Alert,
   Avatar,
@@ -305,7 +306,7 @@ export default function Profile() {
               </Avatar>
 
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="h4" color={NAVY} sx={{ fontWeight: 800 }}>
+                <Typography variant="h4" dir="auto" color={NAVY} sx={{ fontWeight: 800 }}>
                   {p.name}
                 </Typography>
 
@@ -325,13 +326,14 @@ export default function Profile() {
                 )}
 
                 {p.headline && (
-                  <Typography color="#4B6382" sx={{ mt: 0.75 }}>
+                  <Typography dir="auto" color="#4B6382" sx={{ mt: 0.75 }}>
                     {p.headline}
                   </Typography>
                 )}
 
                 {p.summary && (
                   <Typography
+                    dir="auto"
                     color="text.secondary"
                     sx={{ mt: 1.5, lineHeight: 1.9 }}
                   >
@@ -439,6 +441,7 @@ export default function Profile() {
                 <Section title="کمی درباره‌ی من">
                   {p.about ? (
                     <Typography
+                      dir="auto"
                       color="text.secondary"
                       sx={{ whiteSpace: 'pre-line', lineHeight: 2 }}
                     >
@@ -599,8 +602,8 @@ export default function Profile() {
                   </Typography>
 
                   <Button
-                    component="a"
-                    href="#"
+                    component={RouterLink}
+                    to="/skill-swap"
                     endIcon={<OutArrow fontSize="small" />}
                     sx={{
                       color: BEIGE,

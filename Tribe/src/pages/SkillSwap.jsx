@@ -85,10 +85,10 @@ function PersonCard({ person, onOpen }) {
           {(name || "ک").trim()[0]}
         </Avatar>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography sx={{ fontWeight: 700, color: NAVY, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <Typography dir="auto" sx={{ fontWeight: 700, color: NAVY, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {name}
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <Typography dir="auto" variant="body2" color="text.secondary" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {person.job_title || `@${person.username}`}
           </Typography>
         </Box>
@@ -102,6 +102,7 @@ function PersonCard({ person, onOpen }) {
       {person.bio && (
         <Typography
           variant="body2"
+          dir="auto"
           color="text.secondary"
           sx={{
             display: "-webkit-box",
@@ -424,7 +425,7 @@ export default function SkillSwap() {
               <TextField
                 fullWidth
                 size="small"
-                placeholder="جست‌وجوی نام، مهارت یا موضوع یادگیری..."
+                placeholder="جست‌وجوی نام یا مهارت..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 slotProps={{
@@ -440,6 +441,10 @@ export default function SkillSwap() {
                   setSkillFilter(e.target.value);
                   updateUrlParams({ skill: e.target.value });
                 }}
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  select: { displayEmpty: true },
+                }}
                 sx={{ minWidth: { md: 180 } }}
               >
                 <MenuItem value="">همه مهارت‌ها</MenuItem>
@@ -453,6 +458,9 @@ export default function SkillSwap() {
                 onChange={(e) => {
                   setTypeFilter(e.target.value);
                   updateUrlParams({ type: e.target.value });
+                }}
+                slotProps={{
+                  inputLabel: { shrink: true },
                 }}
                 sx={{ minWidth: { md: 170 } }}
               >

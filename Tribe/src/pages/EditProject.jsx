@@ -13,6 +13,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  MenuItem,
   Stack,
   TextField,
   Typography,
@@ -39,7 +40,9 @@ function EditProject() {
     goal: "",
     description: "",
     capacity: "",
+    status: "open",
   });
+  const [acceptedCount, setAcceptedCount] = useState(0);
 
   const [skills, setSkills] = useState([]);
   const [skillInput, setSkillInput] = useState("");
@@ -64,7 +67,9 @@ function EditProject() {
           goal: project.goal ?? "",
           description: project.description ?? "",
           capacity: String(project.capacity ?? ""),
+          status: project.status === "closed" ? "closed" : "open",
         });
+        setAcceptedCount(Number(project.accepted_count ?? project.accepted ?? 0) || 0);
 
         setSkills(
           Array.isArray(project.requiredSkills)
@@ -367,6 +372,27 @@ function EditProject() {
                 slotProps={{ htmlInput: { min: 1, step: 1 } }}
                 required
               />
+
+              <TextField
+                select
+                label="وضعیت جذب عضو"
+                name="status"
+                value={formData.status}
+                onChange={handleChange}
+                helperText={
+                  acceptedCount >= (Number(formData.capacity) || 0)
+                    ? "ظرفیت تیم تکمیل است؛ برای باز کردن دوباره، ابتدا ظرفیت را افزایش دهید."
+                    : "می‌توانید جذب عضو پروژه را باز یا بسته کنید."
+                }
+              >
+                <MenuItem
+                  value="open"
+                  disabled={acceptedCount >= (Number(formData.capacity) || 0)}
+                >
+                  در حال جذب عضو (باز)
+                </MenuItem>
+                <MenuItem value="closed">جذب عضو بسته</MenuItem>
+              </TextField>
 
               {message && (
                 <Alert severity="error">{message}</Alert>

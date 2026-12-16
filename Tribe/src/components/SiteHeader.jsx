@@ -72,7 +72,7 @@ function UserMenu() {
 
       <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="منوی کاربر" size="small">
         <Avatar
-          src={profile.avatarUrl || undefined}
+          src={profile.avatarUrl && !String(profile.avatarUrl).includes("default-avatar") ? profile.avatarUrl : undefined}
           sx={{ width: 36, height: 36, fontSize: 14, bgcolor: '#E3C39D', color: NAVY }}
         >
           {(profile.name || 'ک').trim()[0]}
@@ -142,8 +142,17 @@ export default function SiteHeader() {
           anchorEl={mobileNav}
           open={Boolean(mobileNav)}
           onClose={() => setMobileNav(null)}
-          slotProps={{ paper: { sx: { width: 220, maxWidth: 'calc(100vw - 24px)' } } }}
+          slotProps={{ paper: { sx: { width: 230, maxWidth: 'calc(100vw - 24px)' } } }}
         >
+          {isAuthenticated && [
+            ['داشبورد (پروژه‌های من)', '/my-projects'],
+            ['ساخت پروژه جدید', '/create-project'],
+          ].map(([label, to]) => (
+            <MenuItem key={to} component={Link} to={to} onClick={() => setMobileNav(null)} sx={{ fontWeight: 700, color: NAVY }}>
+              {label}
+            </MenuItem>
+          ))}
+          {isAuthenticated && <Divider />}
           {NAV.map(([label, to]) =>
             to ? (
               <MenuItem key={label} component={Link} to={to} onClick={() => setMobileNav(null)}>

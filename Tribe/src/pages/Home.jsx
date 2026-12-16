@@ -216,6 +216,8 @@ export default function Home() {
               </Button>
 
               <Button
+                component={Link}
+                to="/skill-swap"
                 variant="outlined"
                 sx={{
                   minHeight: 52,
