@@ -21,6 +21,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import DoneIcon from "@mui/icons-material/Done";
+import DoneAllIcon from "@mui/icons-material/DoneAll";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
 
 import {
@@ -217,37 +218,39 @@ export default function Chat() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1100, mx: "auto", width: "100%", pb: { xs: 0, md: 3 } }}>
-      {/* Page Title */}
+    <Box sx={{ width: "100%", pb: { xs: 0, md: 0.5 } }}>
+      {/* Slim Header */}
       <Stack
         direction="row"
         sx={{
           display: { xs: !showMobileList ? "none" : "flex", md: "flex" },
           alignItems: "center",
           justifyContent: "space-between",
-          mb: { xs: 1.5, md: 2.5 },
+          mb: { xs: 1.25, md: 1.5 },
           flexWrap: "wrap",
-          gap: 2,
+          gap: 1.5,
         }}
       >
-        <Box>
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 800, color: NAVY }}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
+          <Typography variant="h5" component="h1" sx={{ fontWeight: 800, color: NAVY }}>
             گفت‌وگو و مذاکره
           </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5, fontSize: 14 }}>
+          <Typography color="text.secondary" sx={{ fontSize: 13.5 }}>
             ارتباط مستقیم و تبادل نظر با اعضای تیم و مدیران پروژه‌ها
           </Typography>
-          {/* Own line: a "·" before Persian digits reads like the digit zero (۰). */}
-          {totalUnread > 0 && (
-            <Typography sx={{ mt: 0.5, fontSize: 14, fontWeight: 600, color: NAVY }}>
-              {fa(totalUnread)} پیام خوانده‌نشده
-            </Typography>
-          )}
-        </Box>
+        </Stack>
+        {/* Own pill: a "·" before Persian digits reads like the digit zero (۰). */}
+        {totalUnread > 0 && (
+          <Chip
+            size="small"
+            label={`${fa(totalUnread)} پیام خوانده‌نشده`}
+            sx={{ fontWeight: 700, bgcolor: "rgba(7, 23, 57, 0.08)", color: NAVY }}
+          />
+        )}
       </Stack>
 
       {chatError && (
-        <Alert severity="error" onClose={() => setChatError("")} sx={{ mb: 2 }}>
+        <Alert severity="error" onClose={() => setChatError("")} sx={{ mb: 1.5 }}>
           {chatError}
         </Alert>
       )}
@@ -255,15 +258,15 @@ export default function Chat() {
       {/* Main Chat Card */}
       <Card
         sx={{
-          // Spacious desktop height while fitting mobile chat cleanly inside 100dvh.
-          height: { xs: !showMobileList ? "calc(100dvh - 110px)" : "calc(100dvh - 190px)", md: "calc(100dvh - 180px)" },
-          minHeight: { xs: 360, md: 580 },
-          maxHeight: { md: 760 },
+          // Fill nearly full viewport cleanly without leaving empty margins before footer.
+          height: { xs: !showMobileList ? "calc(100dvh - 102px)" : "calc(100dvh - 164px)", md: "calc(100dvh - 148px)" },
+          minHeight: { xs: 380, md: 640 },
+          maxHeight: { md: 860 },
           display: "flex",
           overflow: "hidden",
           border: `1px solid ${BORDER}`,
-          borderRadius: 2.5,
-          boxShadow: "0 8px 32px rgba(7, 23, 57, 0.05)",
+          borderRadius: 3,
+          boxShadow: "0 10px 36px rgba(7, 23, 57, 0.06)",
           bgcolor: "#fff",
         }}
       >
@@ -271,7 +274,7 @@ export default function Chat() {
         {(!isMobile || showMobileList) && (
           <Box
             sx={{
-              width: { xs: "100%", md: 360 },
+              width: { xs: "100%", md: 370, lg: 400 },
               borderLeft: `1px solid ${BORDER}`,
               display: "flex",
               flexDirection: "column",
@@ -474,7 +477,19 @@ export default function Chat() {
                 </Box>
 
                 {/* Messages Body */}
-                <Box sx={{ flex: 1, p: 2.5, overflowY: "auto", display: "flex", flexDirection: "column", gap: 1.5 }}>
+                <Box
+                  sx={{
+                    flex: 1,
+                    px: { xs: 2, md: 3 },
+                    py: 2.5,
+                    overflowY: "auto",
+                    display: "flex",
+                    flexDirection: "column",
+                    bgcolor: "#EEF3F8",
+                    backgroundImage:
+                      "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.45) 0%, transparent 45%), radial-gradient(circle at 80% 80%, rgba(227,195,157,0.12) 0%, transparent 50%)",
+                  }}
+                >
                   {loadingMessages ? (
                     <Box sx={{ textAlign: "center", py: 8 }}>
                       <Typography color="text.secondary" sx={{ fontSize: 14 }}>
@@ -492,8 +507,13 @@ export default function Chat() {
                       </Typography>
                     </Box>
                   ) : (
-                    messages.map((msg) => {
-                      const isMine = msg.is_mine;
+                    messages.map((msg, idx) => {
+                      const isMine = Boolean(msg.is_mine);
+                      const prevSame = idx > 0 && Boolean(messages[idx - 1].is_mine) === isMine;
+                      const nextSame = idx < messages.length - 1 && Boolean(messages[idx + 1].is_mine) === isMine;
+                      const isFirstInGroup = !prevSame;
+                      const isLastInGroup = !nextSame;
+
                       const senderAvatar = isMine
                         ? cleanAvatar(msg.sender?.avatar_display || myProfile?.avatarUrl)
                         : cleanAvatar(msg.sender?.avatar_display || activeConversation.other_participant?.avatar_display);
@@ -502,77 +522,137 @@ export default function Chat() {
                         : (msg.sender?.display_name || activeConversation.other_participant?.display_name || "همکار");
                       const senderInitial = String(senderName || "ک").trim()[0] || "ک";
 
-                      const avatarEl = (
+                      const avatarSlot = isLastInGroup ? (
                         <Avatar
                           src={senderAvatar}
                           alt={senderName}
                           sx={{
-                            width: 32,
-                            height: 32,
-                            fontSize: 13,
+                            width: 34,
+                            height: 34,
+                            fontSize: 13.5,
                             fontWeight: 700,
                             bgcolor: isMine ? NAVY : BEIGE,
                             color: isMine ? "#fff" : NAVY,
+                            boxShadow: "0 2px 6px rgba(7, 23, 57, 0.14)",
                             flexShrink: 0,
                           }}
                         >
                           {senderInitial}
                         </Avatar>
+                      ) : (
+                        <Box sx={{ width: 34, flexShrink: 0 }} />
                       );
 
                       return (
                         <Box
                           key={msg.id}
                           sx={{
+                            mt: idx === 0 ? 0 : isFirstInGroup ? 1.5 : 0.45,
                             display: "flex",
                             flexDirection: "row",
                             alignItems: "flex-end",
                             // In RTL, flex-start aligns to RIGHT (sent), flex-end aligns to LEFT (received).
                             justifyContent: isMine ? "flex-start" : "flex-end",
-                            gap: 1,
+                            gap: 1.25,
                             maxWidth: "100%",
                           }}
                         >
-                          {isMine && avatarEl}
+                          {isMine && avatarSlot}
                           <Box
                             sx={{
-                              maxWidth: { xs: "78%", md: "66%" },
-                              p: 1.6,
-                              borderRadius: 2.5,
-                              borderBottomRightRadius: isMine ? 0.5 : 2.5,
-                              borderBottomLeftRadius: isMine ? 2.5 : 0.5,
+                              position: "relative",
+                              minWidth: 96,
+                              maxWidth: { xs: "80%", sm: "70%", md: "60%" },
+                              px: 2,
+                              py: 1.1,
+                              // Logical radii stay consistent across RTL/LTR without plugin mirroring bugs.
+                              borderStartStartRadius: isMine && !isFirstInGroup ? "8px" : "20px",
+                              borderStartEndRadius: !isMine && !isFirstInGroup ? "8px" : "20px",
+                              borderEndStartRadius: isMine ? (isLastInGroup ? "4px" : "8px") : "20px",
+                              borderEndEndRadius: !isMine ? (isLastInGroup ? "4px" : "8px") : "20px",
                               bgcolor: isMine ? NAVY : "#FFFFFF",
                               color: isMine ? "#FFFFFF" : NAVY,
-                              border: isMine ? "none" : `1px solid ${BORDER}`,
+                              border: isMine ? "none" : "1px solid #D7E0EA",
                               boxShadow: isMine
-                                ? "0 2px 8px rgba(7, 23, 57, 0.15)"
-                                : "0 1px 4px rgba(0, 0, 0, 0.04)",
+                                ? "0 3px 10px rgba(7, 23, 57, 0.16)"
+                                : "0 2px 8px rgba(7, 23, 57, 0.06)",
                             }}
                           >
-                            <Typography dir="auto" sx={{ fontSize: 14, lineHeight: 1.6, wordBreak: "break-word" }}>
+                            {isLastInGroup && (
+                              <Box
+                                component="svg"
+                                viewBox="0 0 10 16"
+                                aria-hidden="true"
+                                sx={{
+                                  position: "absolute",
+                                  bottom: isMine ? 0 : -1,
+                                  insetInlineStart: isMine ? "-7px" : "auto",
+                                  insetInlineEnd: !isMine ? "-8px" : "auto",
+                                  width: 10,
+                                  height: 16,
+                                  transform: isMine ? "none" : "scaleX(-1)",
+                                  pointerEvents: "none",
+                                  display: "block",
+                                }}
+                              >
+                                <path
+                                  d="M0 0 C0 9 4 14 10 16 L0 16 Z"
+                                  fill={isMine ? NAVY : "#FFFFFF"}
+                                />
+                                {!isMine && (
+                                  <path
+                                    d="M0.5 0 C0.5 9 4 14 10 15.5 L0 15.5"
+                                    fill="none"
+                                    stroke="#D7E0EA"
+                                    strokeWidth="1"
+                                  />
+                                )}
+                              </Box>
+                            )}
+
+                            <Typography
+                              dir="auto"
+                              sx={{
+                                fontSize: 14.25,
+                                lineHeight: 1.65,
+                                whiteSpace: "pre-wrap",
+                                wordBreak: "break-word",
+                                overflowWrap: "anywhere",
+                              }}
+                            >
                               {msg.content}
                             </Typography>
 
                             <Stack
                               direction="row"
                               spacing={0.5}
-                              sx={{ mt: 0.6, alignItems: "center", justifyContent: isMine ? "flex-start" : "flex-end" }}
+                              dir="ltr"
+                              sx={{
+                                mt: 0.4,
+                                alignItems: "center",
+                                justifyContent: isMine ? "flex-end" : "flex-start",
+                              }}
                             >
+                              {isMine && (
+                                msg.is_read ? (
+                                  <DoneAllIcon sx={{ fontSize: 14, color: BEIGE }} />
+                                ) : (
+                                  <DoneIcon sx={{ fontSize: 14, color: "rgba(227, 195, 157, 0.85)" }} />
+                                )
+                              )}
                               <Typography
                                 sx={{
-                                  fontSize: 10.5,
-                                  color: isMine ? "rgba(227, 195, 157, 0.9)" : MUTED,
+                                  fontSize: 11,
+                                  lineHeight: 1,
+                                  color: isMine ? "rgba(227, 195, 157, 0.92)" : MUTED,
                                   fontWeight: 500,
                                 }}
                               >
                                 {formatChatTime(msg.created_at)}
                               </Typography>
-                              {isMine && (
-                                <DoneIcon sx={{ fontSize: 13, color: "rgba(227, 195, 157, 0.9)" }} />
-                              )}
                             </Stack>
                           </Box>
-                          {!isMine && avatarEl}
+                          {!isMine && avatarSlot}
                         </Box>
                       );
                     })

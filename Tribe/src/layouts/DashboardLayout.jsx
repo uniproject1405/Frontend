@@ -12,7 +12,14 @@ function DashboardLayout({ children }) {
     <Box sx={{ minHeight: "100vh", bgcolor: "#F4F6F8", display: "flex", flexDirection: "column" }}>
       <SiteHeader />
 
-      <Container maxWidth={onChat ? "xl" : "lg"} sx={{ py: { xs: 2.5, md: 3.5 }, flex: 1 }}>
+      <Container
+        maxWidth={onChat ? false : "lg"}
+        sx={{
+          py: onChat ? { xs: 1.5, md: 2 } : { xs: 2.5, md: 3.5 },
+          px: onChat ? { xs: 1.5, sm: 2.5, md: 3.5 } : undefined,
+          flex: 1,
+        }}
+      >
         {children}
       </Container>
 
