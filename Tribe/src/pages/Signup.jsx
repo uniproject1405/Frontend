@@ -64,9 +64,16 @@ export default function Signup() {
     const password = String(data.get("password") ?? "");
     const confirm = String(data.get("confirm") ?? "");
 
-    if (!name) return fail(form, "name", EMPTY_MSG);
-    if (name.length > 150) {
-      return fail(form, "name", "نام نباید بیشتر از ۱۵۰ نویسه باشد.");
+    if (!name) {
+      return fail(form, "name", EMPTY_MSG);
+    }
+
+    if (name.length < 3) {
+      return fail(form, "name", "نام کاربری باید حداقل ۳ کاراکتر باشد.");
+    }
+
+    if (name.length > 20) {
+      return fail(form, "name", "نام کاربری نباید بیشتر از ۲۰ کاراکتر باشد.");
     }
 
     if (!email) return fail(form, "email", EMPTY_MSG);
