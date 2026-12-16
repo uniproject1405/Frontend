@@ -111,7 +111,14 @@ const realAuthService = {
     return normalize(await request("/api/users/google/exchange/", { method: "POST", body: { code }, auth: false }));
   },
 
-  googleLoginUrl: () => "/api/users/google/login/",
+  googleLoginUrl: () => {
+  const baseUrl = (import.meta.env.VITE_API_URL ?? "")
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/api$/, "");
+
+  return `${baseUrl}/api/users/google/login/`;
+  },
 };
 
 export const authService = USE_MOCK ? mockAuthService : realAuthService;
