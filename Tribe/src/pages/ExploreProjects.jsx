@@ -5,8 +5,14 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
+  FormControl,
   InputAdornment,
+  InputLabel,
+  ListItemText,
   MenuItem,
+  OutlinedInput,
+  Select,
   Stack,
   TextField,
   Typography,
@@ -30,20 +36,33 @@ const STATUS_OPTIONS = [
 export default function ExploreProjects() {
   const [params, setParams] = useSearchParams();
 
-  const filters = {
-    search: params.get('search') || '',
-    skill: params.get('skill') || '',
-    status: params.get('status') || '',
-  };
+  const urlSearch = params.get('search') || '';
+  const urlSkill = params.get('skill') || '';
+  const urlStatus = params.get('status') || '';
 
-  const [input, setInput] = useState(filters.search);
+  const selectedSkills = urlSkill
+    ? urlSkill.split(',').map(item => item.trim()).filter(Boolean)
+    : [];
+
+  const [input, setInput] = useState(urlSearch);
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
   const [projects, setProjects] = useState([]);
   const [skills, setSkills] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  if (urlSearch !== prevUrlSearch) {
+    setPrevUrlSearch(urlSearch);
+    setInput(urlSearch);
+  }
+
   const setFilter = patch => {
-    const next = { ...filters, ...patch };
+    const next = {
+      search: urlSearch,
+      skill: urlSkill,
+      status: urlStatus,
+      ...patch,
+    };
 
     setParams(
       Object.fromEntries(
@@ -52,6 +71,26 @@ export default function ExploreProjects() {
       { replace: true }
     );
   };
+
+  // Filter live as the user types without waiting for Submit.
+  useEffect(() => {
+    const trimmed = input.trim();
+    if (trimmed === urlSearch) return undefined;
+    const timer = window.setTimeout(() => {
+      const next = {
+        search: trimmed,
+        skill: urlSkill,
+        status: urlStatus,
+      };
+      setParams(
+        Object.fromEntries(
+          Object.entries(next).filter(([, value]) => value)
+        ),
+        { replace: true }
+      );
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [input, urlSearch, urlSkill, urlStatus, setParams]);
 
   // Load skill options once
   useEffect(() => {
@@ -67,7 +106,9 @@ export default function ExploreProjects() {
   }, []);
 
   // Reload projects whenever a filter changes
-  const { search, skill, status } = filters;
+  const search = urlSearch;
+  const skill = urlSkill;
+  const status = urlStatus;
 
   useEffect(() => {
     let active = true;
@@ -181,31 +222,40 @@ export default function ExploreProjects() {
             mt: 2,
           }}
         >
-          <TextField
-            select
-            size="small"
-            label="مهارت‌های موردنیاز"
-            sx={{ flex: 1, minWidth: 0 }}
-            value={filters.skill}
-            onChange={event =>
-              setFilter({ skill: event.target.value })
-            }
-          >
-            <MenuItem value="">همه مهارت‌ها</MenuItem>
-
-            {skills.map(skill => (
-              <MenuItem key={skill} value={skill}>
-                {skill}
-              </MenuItem>
-            ))}
-          </TextField>
+          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+            <InputLabel id="explore-skills-label" shrink>
+              مهارت‌های موردنیاز
+            </InputLabel>
+            <Select
+              labelId="explore-skills-label"
+              multiple
+              displayEmpty
+              value={selectedSkills}
+              onChange={event => {
+                const value = event.target.value;
+                const nextList = typeof value === 'string' ? value.split(',') : value;
+                setFilter({ skill: nextList.join(',') });
+              }}
+              input={<OutlinedInput notched label="مهارت‌های موردنیاز" />}
+              renderValue={selected =>
+                selected.length === 0 ? 'همه مهارت‌ها' : selected.join('، ')
+              }
+            >
+              {skills.map(item => (
+                <MenuItem key={item} value={item}>
+                  <Checkbox size="small" checked={selectedSkills.includes(item)} />
+                  <ListItemText primary={item} />
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
 
           <TextField
             select
             size="small"
             label="وضعیت جذب عضو"
             sx={{ flex: 1, minWidth: 0 }}
-            value={filters.status}
+            value={urlStatus}
             onChange={event =>
               setFilter({ status: event.target.value })
             }
