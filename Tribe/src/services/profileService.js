@@ -156,8 +156,16 @@ export async function fetchMyProfile(authUser) {
   if (!inflightProfileFetch) {
     inflightProfileFetch = (async () => {
       try {
-        const data = await apiRequest("/api/users/profile/");
-        const normalized = normalizeBackendProfile(data, user);
+        const data = await apiRequest("/api/users/me/");
+        const profileData = data?.profile;
+
+        if (!profileData) {
+          const starter = emptyApiProfile(user, false);
+          writeCachedApiProfile(starter, user);
+          return starter;
+        }
+
+        const normalized = normalizeBackendProfile(profileData, user);
         writeCachedApiProfile(normalized, user);
         return normalized;
       } catch (error) {
@@ -204,6 +212,9 @@ export async function saveMyProfile(values, previousProfile) {
   }
   if (cleanSkills.length === 0) {
     throw new Error("حداقل یک مهارت انگلیسی اضافه کنید.");
+  }
+  if (cleanSkills.length > 20) {
+    throw new Error("حداکثر می‌توانید ۲۰ مهارت اضافه کنید.");
   }
   if (mentoringEnabled && nextMentoring.length === 0) {
     throw new Error("وقتی «آماده‌ی کمک به دیگران هستم» فعال است، حداقل یک مهارت انگلیسی وارد کنید.");
@@ -254,7 +265,7 @@ export async function saveMyProfile(values, previousProfile) {
   let savedRaw;
   try {
     if (exists) {
-      savedRaw = await apiRequest("/api/users/profile/", { method: "PATCH", body });
+      savedRaw = await apiRequest("/api/users/me/", { method: "PATCH", body });
     } else {
       const res = await apiRequest("/api/users/me/profile/", { method: "POST", body });
       savedRaw = res?.profile || res;
@@ -263,7 +274,7 @@ export async function saveMyProfile(values, previousProfile) {
     if (values.avatarFile) {
       const formData = new FormData();
       formData.append("avatar", values.avatarFile);
-      savedRaw = await apiRequest("/api/users/profile/", { method: "PATCH", body: formData });
+      savedRaw = await apiRequest("/api/users/me/", { method: "PATCH", body: formData });
     }
   } catch (error) {
     throw toFriendlyProfileError(error, "ذخیره‌ی تغییرات پروفایل انجام نشد.");
@@ -277,7 +288,9 @@ export async function saveMyProfile(values, previousProfile) {
   if (stored.token) {
     updateStoredTokens({ user: nextUser });
   }
-  const normalized = normalizeBackendProfile(savedRaw, nextUser);
+  const profileData = savedRaw.profile ?? savedRaw;
+  const normalized = normalizeBackendProfile(profileData, nextUser);
+
   writeCachedApiProfile(normalized, nextUser);
   return normalized;
 }
