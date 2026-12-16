@@ -17,19 +17,10 @@ import ExploreProjectCard from '../components/ExploreProjectCard';
 import ProfileEditDialog from '../components/ProfileEditDialog';
 
 import { useAuth } from '../hooks/useAuth.js';
-import currentUser from '../services/currentUser';
 import { fetchMyProfile, saveMyProfile } from '../services/profileService';
-
-import {
-  getJoinedProjects,
-  getOwner,
-  readRequests,
-} from '../services/membershipService';
-
+import { getJoinedProjects } from '../services/membershipService';
 import { getMyProjects } from '../services/projectService';
 import { fa } from '../utils/fa';
-
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 const NAVY = '#071739';
 const BEIGE = '#E3C39D';
@@ -173,31 +164,15 @@ export default function Profile() {
           getJoinedProjects().catch(() => []),
         ]);
 
-        let createdProjects;
-        if (USE_MOCK) {
-          const requests = readRequests();
-          createdProjects = allProjects
-            .filter(project => getOwner(project.id).id === currentUser.id)
-            .map(project => {
-              const owner = getOwner(project.id);
-              const accepted = requests.filter(
-                request =>
-                  String(request.projectId) === String(project.id) &&
-                  request.status === 'accepted'
-              ).length;
-              return prepareProject(project, owner, accepted);
-            });
-        } else {
-          createdProjects = allProjects
-            .filter(project => !project.role || project.role === 'creator')
-            .map(project =>
-              prepareProject(
-                project,
-                { name: profile.name, headline: profile.headline },
-                Number(project.accepted_count ?? project.accepted ?? 0) || 0
-              )
-            );
-        }
+        const createdProjects = allProjects
+          .filter(project => !project.role || project.role === 'creator')
+          .map(project =>
+            prepareProject(
+              project,
+              { name: profile.name, headline: profile.headline },
+              Number(project.accepted_count ?? project.accepted ?? 0) || 0
+            )
+          );
 
         const joinedProjects = joinedResults.map(item =>
           prepareProject(
@@ -273,7 +248,7 @@ export default function Profile() {
 
         {p && (
           <>
-            {!USE_MOCK && p.exists === false && (
+            {p.exists === false && (
               <Alert
                 severity="info"
                 sx={{ mb: 3 }}

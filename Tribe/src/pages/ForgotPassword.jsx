@@ -40,7 +40,7 @@ export default function ForgotPassword() {
     try {
       await authService.requestPasswordReset(email);
       // بک‌اند برای جلوگیری از شناسایی حساب‌ها همیشه موفق جواب می‌دهد
-      setMessage("اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی برایتان ارسال شد.");
+      setMessage("در صورت ثبت‌بودن این ایمیل، لینک بازیابی برایتان ارسال می‌شود.");
       setMessageType("success");
     } catch (error) {
       setMessage(getErrorMessage(error, "forgot"));
@@ -58,9 +58,10 @@ export default function ForgotPassword() {
       title="بازیابی رمز عبور"
       subtitle="ایمیل خود را وارد کنید تا لینک بازیابی رمز عبور برایتان ارسال شود."
       showcase={{
-        kicker: "جایی برای شکل‌گرفتن اتفاق‌های تازه",
-        line1: "هر مهارت،",
-        line2: "یک تکه از پازل.",
+        variant: "recovery",
+        kicker: "دسترسی به حساب",
+        line1: "دوباره به",
+        line2: "حسابت برگرد.",
       }}
     >
       <Box
@@ -81,7 +82,7 @@ export default function ForgotPassword() {
             loading={loading}
             loadingText="در حال ارسال..."
           >
-            ارسال لینک بازیابی
+            ارسال لینک
           </SubmitButton>
         </Stack>
       </Box>

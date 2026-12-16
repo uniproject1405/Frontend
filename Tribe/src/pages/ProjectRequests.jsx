@@ -5,6 +5,11 @@ import {
   Box,
   Button,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Stack,
   Tab,
   Tabs,
@@ -18,8 +23,11 @@ import {
   getProjectRequests,
   updateRequestStatus,
 } from '../services/projectService';
+import {
+  getProjectMembers,
+  removeProjectMember,
+} from '../services/membershipService';
 
-import { directory } from '../mocks/owners';
 import { fa } from '../utils/fa';
 
 import JoinRequestCard from '../components/JoinRequestCard';
@@ -64,29 +72,38 @@ export default function ProjectRequests() {
 
   const [project, setProject] = useState(null);
   const [requests, setRequests] = useState([]);
+  const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [tab, setTab] = useState('pending');
   const [recent, setRecent] = useState(() => new Set());
   const [busyId, setBusyId] = useState(null);
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [removing, setRemoving] = useState(false);
   const [toast, setToast] = useState(null);
 
   // Fetch and apply are split so the effect only sets state inside promise callbacks.
   const loadData = useCallback(
     () =>
-      Promise.all([getProjectById(projectId), getProjectRequests(projectId)])
-        .then(([projectData, requestData]) => {
+      Promise.all([
+        getProjectById(projectId),
+        getProjectRequests(projectId),
+        getProjectMembers(projectId).catch(() => []),
+      ])
+        .then(([projectData, requestData, memberData]) => {
           if (!Array.isArray(requestData)) {
             throw new Error('داده‌های درخواست‌ها نامعتبر است.');
           }
           setProject(projectData);
           setRequests(requestData);
+          setMembers(Array.isArray(memberData) ? memberData : []);
         })
         .catch((error) => {
           setLoadError(error.message || 'بارگذاری درخواست‌ها ممکن نشد.');
           setProject(null);
           setRequests([]);
+          setMembers([]);
         })
         .finally(() => setLoading(false)),
     [projectId],
@@ -102,12 +119,12 @@ export default function ProjectRequests() {
     loadData();
   };
 
-  const acceptedFromRequests = requests.filter(
-    (request) => request.status === 'accepted'
-  ).length;
+  const activeMemberMap = new Map(
+    members.filter((m) => m.public_id).map((m) => [String(m.public_id), m])
+  );
 
   const accepted = Math.max(
-    acceptedFromRequests,
+    members.length,
     Number(project?.accepted_count ?? project?.accepted) || 0
   );
 
@@ -115,7 +132,9 @@ export default function ProjectRequests() {
     (request) => request.status === 'pending'
   ).length;
 
-  const acceptedCount = acceptedFromRequests;
+  const acceptedCount = requests.filter(
+    (request) => request.status === 'accepted'
+  ).length;
 
   const rejectedCount = requests.filter(
     (request) => request.status === 'rejected'
@@ -134,21 +153,24 @@ export default function ProjectRequests() {
       return request.status === tab;
     })
     .map((request) => {
-      const person = directory[request.userId] || {};
+      const member = request.applicantPublicId
+        ? activeMemberMap.get(String(request.applicantPublicId))
+        : null;
 
       return {
         ...request,
         id: request.id,
         name:
-          person.name ||
+          member?.name ||
           request.applicantName ||
           request.userName ||
           request.applicant?.name ||
           (request.applicantUsername ? `@${request.applicantUsername}` : 'نام متقاضی نامشخص'),
-        role: person.headline || '',
+        role: request.applicantUsername ? `@${request.applicantUsername}` : 'متقاضی عضویت',
         appliedAt: request.createdAt,
-        skills: Array.isArray(person.skills) ? person.skills : [],
+        skills: [],
         message: request.message || '',
+        isActiveMember: Boolean(member),
       };
     });
 
@@ -174,15 +196,7 @@ export default function ProjectRequests() {
       );
 
       if (decision === 'accepted') {
-        setProject((prev) =>
-          prev
-            ? {
-                ...prev,
-                accepted_count: (Number(prev.accepted_count ?? prev.accepted) || 0) + 1,
-                accepted: (Number(prev.accepted ?? prev.accepted_count) || 0) + 1,
-              }
-            : prev
-        );
+        await loadData();
       }
 
       setRecent((previous) => new Set([...previous, request.id]));
@@ -206,12 +220,46 @@ export default function ProjectRequests() {
     }
   }
 
+  async function handleConfirmRemoveMember() {
+    if (!removeTarget || removing) return;
+    setRemoving(true);
+    setActionError('');
+    try {
+      await removeProjectMember(projectId, removeTarget.applicantPublicId);
+      setToast({
+        title: 'عضو حذف شد',
+        text: `${removeTarget.name} از تیم پروژه حذف شد.`,
+      });
+      setRemoveTarget(null);
+      await loadData();
+    } catch (error) {
+      setActionError(error.message || 'حذف عضو از پروژه انجام نشد.');
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   return (
     <Box sx={{ width: '100%', maxWidth: 1200, mx: 'auto', pb: 4 }}>
       <DecisionToast
         toast={toast}
         onClose={() => setToast(null)}
       />
+
+      <Dialog open={Boolean(removeTarget)} onClose={() => !removing && setRemoveTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>حذف عضو از تیم</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            آیا مطمئن هستید که می‌خواهید «{removeTarget?.name || 'این عضو'}» را از تیم پروژه حذف کنید؟ در صورت آزاد شدن ظرفیت، پروژه دوباره باز می‌شود.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRemoveTarget(null)} disabled={removing}>انصراف</Button>
+          <Button color="error" variant="contained" onClick={handleConfirmRemoveMember} disabled={removing}>
+            {removing ? 'در حال حذف...' : 'بله، حذف عضو'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Button
         component={Link}
@@ -352,9 +400,11 @@ export default function ProjectRequests() {
                   <JoinRequestCard
                     key={request.id}
                     request={request}
-                    busy={busyId === request.id}
+                    busy={busyId === request.id || removing}
                     canAccept={canAccept}
+                    isActiveMember={request.isActiveMember}
                     onDecide={handleDecision}
+                    onRemoveMember={(req) => { setActionError(''); setRemoveTarget(req); }}
                   />
                 ))}
               </Stack>

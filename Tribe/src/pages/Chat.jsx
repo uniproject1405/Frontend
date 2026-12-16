@@ -39,7 +39,6 @@ const BEIGE = "#E3C39D";
 const MUTED = "#4B6382";
 const BORDER = "#CDD5DB";
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 const POLL_MS = 5000;
 
 export default function Chat() {
@@ -137,7 +136,6 @@ export default function Chat() {
 
   // Lightweight REST polling (no WebSockets) when talking to real Backend
   useEffect(() => {
-    if (USE_MOCK) return undefined;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "hidden") return;
       fetchConversations().catch(() => {});

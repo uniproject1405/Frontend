@@ -1,12 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { emitChange, subscribe, useStoredJson } from "./store";
+import { subscribe } from "./store";
 import { request as apiRequest } from "./apiClient";
 import { getToken, readStored } from "../utils/tokenStorage";
 import { fa } from "../utils/fa";
-
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
-const KEY = "tribe_notifications";
-const NONE = [];
 
 const asList = (data) =>
   Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : [];
@@ -15,19 +11,6 @@ function readKey() {
   const user = readStored().user;
   const suffix = user?.username || user?.email || "anon";
   return `tribe_api_notifications_read_${suffix}`;
-}
-
-function read() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY)) || [];
-  } catch {
-    return [];
-  }
-}
-
-function write(list) {
-  localStorage.setItem(KEY, JSON.stringify(list));
-  emitChange();
 }
 
 function readSeenIds() {
@@ -117,42 +100,21 @@ export function clearNotificationCache() {
   notifyApi();
 }
 
-export function addNotification({ type, title, body = "", link = "/my-projects" }) {
-  if (!USE_MOCK) return;
-  write([
-    { id: crypto.randomUUID(), type, title, body, link, createdAt: new Date().toISOString(), read: false },
-    ...read(),
-  ]);
-}
-
 export function markRead(id) {
-  if (!USE_MOCK) {
-    writeSeenIds([...readSeenIds(), id]);
-    return;
-  }
-  write(read().map((x) => (x.id === id ? { ...x, read: true } : x)));
+  writeSeenIds([...readSeenIds(), id]);
 }
 
 export function markAllRead() {
-  if (!USE_MOCK) {
-    writeSeenIds([...readSeenIds(), ...cachedApiItems.map((x) => x.id)]);
-    return;
-  }
-  write(read().map((x) => ({ ...x, read: true })));
+  writeSeenIds([...readSeenIds(), ...cachedApiItems.map((x) => x.id)]);
 }
 
-export function clearRead() {
-  if (!USE_MOCK) return;
-  write(read().filter((x) => !x.read));
-}
+export function clearRead() {}
 
 // Newest first, plus the unread count.
 export function useNotifications() {
-  const raw = useStoredJson(KEY, NONE);
   const [rev, setRev] = useState(0);
 
   useEffect(() => {
-    if (USE_MOCK) return undefined;
     const bump = () => setRev((r) => r + 1);
     apiListeners.add(bump);
     const unsubStore = subscribe(() => {
@@ -166,16 +128,12 @@ export function useNotifications() {
   }, []);
 
   return useMemo(() => {
-    if (!USE_MOCK) {
-      if (!getToken()) return { items: [], unread: 0 };
-      const seen = new Set(readSeenIds());
-      const items = cachedApiItems.map((x) => ({ ...x, read: seen.has(x.id) }));
-      return { items, unread: items.filter((x) => !x.read).length };
-    }
-    const items = [...raw].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    if (!getToken()) return { items: [], unread: 0 };
+    const seen = new Set(readSeenIds());
+    const items = cachedApiItems.map((x) => ({ ...x, read: seen.has(x.id) }));
     return { items, unread: items.filter((x) => !x.read).length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [raw, rev]);
+  }, [rev]);
 }
 
 export function timeAgo(iso) {

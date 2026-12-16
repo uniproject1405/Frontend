@@ -76,16 +76,17 @@ export default function ResetPassword() {
       title="تعیین رمز عبور جدید"
       subtitle={state === "valid" ? "رمز عبور جدید خود را وارد کنید." : undefined}
       showcase={{
-        kicker: "جایی برای شکل‌گرفتن اتفاق‌های تازه",
-        line1: "هر مهارت،",
-        line2: "یک تکه از پازل.",
+        variant: "recovery",
+        kicker: "دسترسی به حساب",
+        line1: "دوباره به",
+        line2: "حسابت برگرد.",
       }}
     >
       {state === "checking" && <FormMessage type="info" message="در حال بررسی لینک..." />}
 
       {state === "invalid" && (
         <Stack spacing={2.5}>
-          <FormMessage message="لینک بازیابی نامعتبر است یا منقضی شده است." />
+          <FormMessage message="لینک بازیابی معتبر نیست یا منقضی شده است." />
           <Button component={RouterLink} to="/forgot-password" variant="contained" fullWidth className="auth-submit">
             درخواست لینک جدید
           </Button>
@@ -94,7 +95,7 @@ export default function ResetPassword() {
 
       {state === "done" && (
         <Stack spacing={2.5}>
-          <FormMessage type="success" message="رمز عبور با موفقیت تغییر کرد. حالا می‌توانید وارد شوید." />
+          <FormMessage type="success" message="رمز عبور با موفقیت تغییر کرد." />
           <Button component={RouterLink} to="/login" variant="contained" fullWidth className="auth-submit">
             ورود
           </Button>

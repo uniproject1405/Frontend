@@ -1,10 +1,5 @@
 
-import { getMyProjects } from './mockProjectService';
-import { getOwner, readRequests } from './membershipService';
 import { ApiError, request } from './apiClient.js';
-
-// VITE_USE_MOCK=true enables mock mode.
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 const asList = data =>
   Array.isArray(data)
@@ -13,6 +8,7 @@ const asList = data =>
       ? data.results
       : [];
 
+// Convert API errors into user-friendly messages.
 function toError(error, fallback) {
   if (error instanceof ApiError && error.status === 404) {
     return new Error('اطلاعات موردنظر پیدا نشد.');
@@ -147,7 +143,8 @@ function buildParams({
     params.set('skill', skill);
   }
 
-  // Backend ExploreProjectsView accepts only "open" or "closed" (rejects "all" with 400).
+  // Backend accepts only open and closed.
+  // Never send "all" to the backend.
   if (status === 'open' || status === 'closed') {
     params.set('status', status);
   }
@@ -155,136 +152,55 @@ function buildParams({
   return params;
 }
 
-// Mock mode reads projects from dashboard and membership services.
-async function loadProjects() {
-  const requests = readRequests();
-  const projects = await getMyProjects();
-
-  return projects.map(project => {
-    const owner = getOwner(project.id);
-
-    const requiredSkills = (
-      project.requiredSkills ||
-      project.skills ||
-      project.required_skills ||
-      []
-    ).map(toSkill).filter(Boolean);
-
-    return {
-      type: 'development',
-      openRoles: [],
-      ...project,
-      requiredSkills,
-      accepted: requests.filter(
-        request =>
-          String(request.projectId) === String(project.id) &&
-          request.status === 'accepted'
-      ).length,
-      creator: {
-        name: owner?.name || 'عضو Tribe',
-        username: owner?.username || '',
-        role: 'ایجادکننده‌ی پروژه',
-      },
-    };
+// Fetch projects by status from backend.
+async function fetchProjectsByStatus(filters, status) {
+  const params = buildParams({
+    ...filters,
+    status,
   });
-}
 
-const wait = (ms = 300) =>
-  new Promise(resolve => setTimeout(resolve, ms));
+  const query = params.toString();
+
+  const data = await request(
+    `/api/projects/explore/${query ? `?${query}` : ''}`,
+    { auth: false }
+  );
+
+  return asList(data).map(toProject);
+}
 
 // GET Explore projects with filters.
 export async function getExploreProjects(filters = {}) {
-  const {
-    search = '',
-    skill = '',
-    status = '',
-  } = filters;
+  const { status = '' } = filters;
 
-  if (!USE_MOCK) {
-    try {
-      if (!status || status === 'all') {
-        const openParams = buildParams({ ...filters, status: 'open' }).toString();
-        const closedParams = buildParams({ ...filters, status: 'closed' }).toString();
-        const [openData, closedData] = await Promise.all([
-          request(`/api/projects/explore/?${openParams}`, { auth: false }),
-          request(`/api/projects/explore/?${closedParams}`, { auth: false }),
-        ]);
-        const merged = [...asList(openData), ...asList(closedData)].map(toProject);
-        const seen = new Set();
-        return merged
-          .filter((item) => {
-            const key = String(item.id);
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          })
-          .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-      }
-
-      const params = buildParams(filters);
-      const query = params.toString();
-      const data = await request(
-        `/api/projects/explore/${query ? `?${query}` : ''}`,
-        { auth: false }
-      );
-
-      return asList(data).map(toProject);
-    } catch (error) {
-      throw toError(
-        error,
-        'دریافت پروژه‌ها با خطا مواجه شد.'
-      );
+  try {
+    if (status === 'open') {
+      return await fetchProjectsByStatus(filters, 'open');
     }
+
+    if (status === 'closed') {
+      return await fetchProjectsByStatus(filters, 'closed');
+    }
+
+    const [openProjects, closedProjects] = await Promise.all([
+      fetchProjectsByStatus(filters, 'open'),
+      fetchProjectsByStatus(filters, 'closed'),
+    ]);
+
+    return [...openProjects, ...closedProjects].sort(
+      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+    );
+  } catch (error) {
+    throw toError(error, 'دریافت پروژه‌ها با خطا مواجه شد.');
   }
-
-  await wait();
-
-  const query = search.trim().toLowerCase();
-
-  return (await loadProjects()).filter(project => {
-    const matchesSearch =
-      !query ||
-      (project.title || '').toLowerCase().includes(query) ||
-      (project.description || '').toLowerCase().includes(query);
-
-    const matchesSkill =
-      !skill ||
-      (project.requiredSkills || []).some(
-        item => String(item).toLowerCase() === skill.toLowerCase()
-      );
-
-    const matchesStatus =
-      !status ||
-      project.status === status;
-
-    return matchesSearch && matchesSkill && matchesStatus;
-  });
 }
 
 // GET one project.
 export async function getExploreProjectById(projectId) {
-  if (!USE_MOCK) {
-    try {
-      const data = await request(
-        `/api/projects/${projectId}/`,
-        { auth: false }
-      );
-
-      return toProject(data);
-    } catch (error) {
-      throw toError(error, 'پروژه پیدا نشد.');
-    }
+  try {
+    const data = await request(`/api/projects/${projectId}/`, { auth: false });
+    return toProject(data);
+  } catch (error) {
+    throw toError(error, 'پروژه پیدا نشد.');
   }
-
-  await wait(150);
-
-  const project = (await loadProjects()).find(
-    project => String(project.id) === String(projectId)
-  );
-
-  if (!project) {
-    throw new Error('پروژه پیدا نشد.');
-  }
-
-  return project;
 }

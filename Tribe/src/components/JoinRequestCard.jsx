@@ -5,8 +5,8 @@ import { timeAgo } from '../utils/timeAgo';
 const NAVY = '#071739';
 
 // One applicant. Pending → reject/accept buttons; decided → the outcome label.
-export default function JoinRequestCard({ request, busy, canAccept, onDecide }) {
-  const { name, role, appliedAt, skills, message, status } = request;
+export default function JoinRequestCard({ request, busy, canAccept, isActiveMember, onDecide, onRemoveMember }) {
+  const { name, role, appliedAt, skills, message, status, applicantPublicId } = request;
 
   return (
     <Box component="article" sx={{ bgcolor: '#fff', border: '1px solid #E3E8EF', borderRadius: 3, p: 3 }}>
@@ -53,9 +53,26 @@ export default function JoinRequestCard({ request, busy, canAccept, onDecide }) 
             </Button>
           </>
         ) : (
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", color: NAVY, fontWeight: 700, fontSize: 14 }}>
-            {status === 'accepted' && <CheckIcon sx={{ fontSize: 18 }} />}
-            <span>{status === 'accepted' ? 'پذیرفته شد' : 'رد شد'}</span>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", color: NAVY, fontWeight: 700, fontSize: 14 }}>
+              {status === 'accepted' && isActiveMember && <CheckIcon sx={{ fontSize: 18 }} />}
+              <span>
+                {status === 'accepted'
+                  ? (isActiveMember ? 'پذیرفته شد' : 'از تیم خارج شده')
+                  : 'رد شد'}
+              </span>
+            </Stack>
+            {status === 'accepted' && isActiveMember && applicantPublicId && onRemoveMember && (
+              <Button
+                size="small"
+                color="error"
+                variant="outlined"
+                disabled={busy}
+                onClick={() => onRemoveMember(request)}
+              >
+                حذف از تیم
+              </Button>
+            )}
           </Stack>
         )}
       </Stack>

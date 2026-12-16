@@ -34,7 +34,7 @@ import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
 import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 
 import { useAuth } from "../hooks/useAuth.js";
-import currentUser, { LOGIN_PATH } from "../services/currentUser";
+import { LOGIN_PATH } from "../services/currentUser";
 import {
   createSkillSwapEntry,
   deleteSkillSwapEntry,
@@ -364,8 +364,7 @@ export default function SkillSwap() {
   const isSelfSelected = Boolean(
     selectedPerson && (
       (user?.public_id && selectedPerson.public_id === user.public_id) ||
-      (user?.username && selectedPerson.username === user.username) ||
-      selectedPerson.public_id === currentUser.id
+      (user?.username && selectedPerson.username === user.username)
     )
   );
 

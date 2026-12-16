@@ -15,41 +15,23 @@ function exchangeOnce(code) {
   return pendingExchanges.get(code);
 }
 
-// Start Google OAuth at the backend and finish on return (?google_code= or ?error=).
+// The backend redirects with a short-lived, single-use google_code (never JWTs).
 export function useGoogleReturn(mode, onError, onInfo) {
   const { completeGoogleLogin } = useAuth();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const googleCode = params.get("google_code");
-    const token = params.get("token");
+    const code = params.get("google_code");
     const error = params.get("error");
-    if (!googleCode && !token && !error) return;
+    if (!code && !error) return;
 
     window.history.replaceState({}, document.title, window.location.pathname);
-
-    if (error) {
+    if (code) {
+      exchangeOnce(code)
+        .then((session) => completeGoogleLogin(session))
+        .catch((err) => onError(err?.data?.detail || "ورود با گوگل ناموفق بود."));
+    } else {
       onError(error);
-      return;
-    }
-
-    if (googleCode) {
-      // Do not cancel login completion on StrictMode unmount after the URL was already cleaned.
-      exchangeOnce(googleCode)
-        .then((session) => {
-          if (session?.token) {
-            completeGoogleLogin(session.token, session.user, session.refresh);
-          }
-        })
-        .catch(() => {
-          onError("ورود با گوگل ناموفق بود یا لینک منقضی شده است. لطفاً دوباره تلاش کنید.");
-        });
-      return;
-    }
-
-    if (token) {
-      const email = params.get("email") || "";
-      completeGoogleLogin(token, { email, username: params.get("username") || email });
     }
   }, [completeGoogleLogin, onError]);
 
