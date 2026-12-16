@@ -8,11 +8,6 @@ import {
   CardContent,
   Chip,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   Stack,
   TextField,
   Typography,
@@ -20,15 +15,13 @@ import {
 
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
-import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 
 import { Link, useNavigate, useParams } from "react-router";
 
 import {
-  deleteProject,
   getProjectById,
   updateProject,
-} from "../services/projectService";
+} from "../services/mockProjectService";
 
 function EditProject() {
   const { projectId } = useParams();
@@ -46,8 +39,6 @@ function EditProject() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -193,24 +184,6 @@ function EditProject() {
       setMessage(error.message || "به‌روزرسانی پروژه انجام نشد.");
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (deleting || saving) return;
-    setDeleting(true);
-    setMessage("");
-    try {
-      await deleteProject(projectId);
-      setConfirmDelete(false);
-      navigate("/my-projects", {
-        state: { message: "پروژه با موفقیت حذف شد." },
-      });
-    } catch (error) {
-      setConfirmDelete(false);
-      setMessage(error.message || "حذف پروژه انجام نشد.");
-    } finally {
-      setDeleting(false);
     }
   }
 
@@ -375,73 +348,38 @@ function EditProject() {
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={2}
-                sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, pt: 1 }}
+                sx={{ justifyContent: "flex-end", pt: 1 }}
               >
                 <Button
-                  color="error"
-                  variant="text"
-                  startIcon={<DeleteOutlineRoundedIcon />}
-                  disabled={saving || deleting}
-                  onClick={() => setConfirmDelete(true)}
-                  sx={{ borderRadius: "8px", minHeight: 42, alignSelf: { xs: "flex-start", sm: "auto" } }}
+                  component={Link}
+                  to="/my-projects"
+                  variant="outlined"
+                  disabled={saving}
+                  sx={{ borderRadius: "8px", px: 3, minHeight: 42 }}
                 >
-                  حذف پروژه
+                  انصراف
                 </Button>
 
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                  <Button
-                    component={Link}
-                    to="/my-projects"
-                    variant="outlined"
-                    disabled={saving || deleting}
-                    sx={{ borderRadius: "8px", px: 3, minHeight: 42 }}
-                  >
-                    انصراف
-                  </Button>
-
-                  <Button
-                    type="submit"
-                    variant="contained"
-                    startIcon={<SaveOutlinedIcon />}
-                    disabled={saving || deleting}
-                    sx={{
-                      borderRadius: "8px",
-                      px: 3,
-                      minHeight: 42,
-                      bgcolor: "#071739",
-                      "&:hover": { bgcolor: "#142A50" },
-                    }}
-                  >
-                    {saving ? "در حال ذخیره‌سازی..." : "ذخیره تغییرات"}
-                  </Button>
-                </Stack>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  startIcon={<SaveOutlinedIcon />}
+                  disabled={saving}
+                  sx={{
+                    borderRadius: "8px",
+                    px: 3,
+                    minHeight: 42,
+                    bgcolor: "#071739",
+                    "&:hover": { bgcolor: "#142A50" },
+                  }}
+                >
+                  {saving ? "در حال ذخیره‌سازی..." : "ذخیره تغییرات"}
+                </Button>
               </Stack>
             </Stack>
           </Box>
         </CardContent>
       </Card>
-
-      <Dialog
-        open={confirmDelete}
-        onClose={() => !deleting && setConfirmDelete(false)}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle sx={{ fontWeight: 700 }}>حذف پروژه؟</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            پروژه «{formData.title}» و اطلاعات مرتبط با آن برای همیشه حذف می‌شود و قابل بازگشت نیست.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setConfirmDelete(false)} disabled={deleting}>
-            انصراف
-          </Button>
-          <Button color="error" variant="contained" onClick={handleDelete} disabled={deleting}>
-            {deleting ? "در حال حذف..." : "بله، حذف شود"}
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Box>
   );
 }
