@@ -168,7 +168,12 @@ function MyProjects({ initialCreateOpen = false }) {
     if (project?.id == null) return;
 
     navigate(
-      `/my-projects/${encodeURIComponent(project.id)}/edit`
+      `/my-projects/${encodeURIComponent(project.id)}/edit`,
+      {
+        state: {
+          trail: [{ label: "پروژه‌های من", to: "/my-projects" }],
+        },
+      }
     );
   }
 
@@ -177,7 +182,12 @@ function MyProjects({ initialCreateOpen = false }) {
 
     navigate(
       `/my-projects/${encodeURIComponent(project.id)}/requests`,
-      { state: { from: "created" } }
+      {
+        state: {
+          from: "created",
+          trail: [{ label: "پروژه‌های من", to: "/my-projects" }],
+        },
+      }
     );
   }
 

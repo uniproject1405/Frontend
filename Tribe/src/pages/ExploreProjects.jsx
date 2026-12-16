@@ -275,6 +275,7 @@ export default function ExploreProjects() {
           <ExploreProjectCard
             key={project.id}
             project={project}
+            originTrail={[{ label: 'کاوش پروژه‌ها', to: '/explore' }]}
           />
         ))}
       </Box>

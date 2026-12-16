@@ -31,7 +31,12 @@ import {
   startOrGetConversation,
   formatChatTime,
 } from "../services/chatService";
+import { useAuth } from "../hooks/useAuth.js";
+import { useHeaderIdentity } from "../services/profileService";
 import { fa, faCount } from "../utils/fa";
+
+const cleanAvatar = (url) =>
+  url && !String(url).includes("default-avatar") ? url : undefined;
 
 const NAVY = "#071739";
 const NAVY_HOVER = "#0E2452";
@@ -48,6 +53,8 @@ export default function Chat() {
   const navigate = useNavigate();
 
   const { conversations, totalUnread } = useChatList();
+  const { user } = useAuth();
+  const myProfile = useHeaderIdentity(user);
   const [selectedConvId, setSelectedConvId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState("");
@@ -248,13 +255,14 @@ export default function Chat() {
       {/* Main Chat Card */}
       <Card
         sx={{
-          // Fit active mobile chat thread cleanly inside 100dvh without clipping composer below the fold.
-          height: { xs: !showMobileList ? "calc(100dvh - 156px)" : "calc(100dvh - 245px)", md: 620 },
-          minHeight: { xs: 360, md: 520 },
+          // Spacious desktop height while fitting mobile chat cleanly inside 100dvh.
+          height: { xs: !showMobileList ? "calc(100dvh - 110px)" : "calc(100dvh - 190px)", md: "calc(100dvh - 180px)" },
+          minHeight: { xs: 360, md: 580 },
+          maxHeight: { md: 760 },
           display: "flex",
           overflow: "hidden",
           border: `1px solid ${BORDER}`,
-          borderRadius: 2,
+          borderRadius: 2.5,
           boxShadow: "0 8px 32px rgba(7, 23, 57, 0.05)",
           bgcolor: "#fff",
         }}
@@ -263,7 +271,7 @@ export default function Chat() {
         {(!isMobile || showMobileList) && (
           <Box
             sx={{
-              width: { xs: "100%", md: 340 },
+              width: { xs: "100%", md: 360 },
               borderLeft: `1px solid ${BORDER}`,
               display: "flex",
               flexDirection: "column",
@@ -335,6 +343,7 @@ export default function Chat() {
                       <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
                         <Badge badgeContent={faCount(unread)} invisible={!unread} color="error" overlap="circular">
                           <Avatar
+                            src={cleanAvatar(conv.other_participant?.avatar_display)}
                             sx={{
                               width: 44,
                               height: 44,
@@ -421,6 +430,7 @@ export default function Chat() {
                     )}
 
                     <Avatar
+                      src={cleanAvatar(activeConversation.other_participant?.avatar_display)}
                       sx={{
                         width: 40,
                         height: 40,
@@ -484,23 +494,53 @@ export default function Chat() {
                   ) : (
                     messages.map((msg) => {
                       const isMine = msg.is_mine;
+                      const senderAvatar = isMine
+                        ? cleanAvatar(msg.sender?.avatar_display || myProfile?.avatarUrl)
+                        : cleanAvatar(msg.sender?.avatar_display || activeConversation.other_participant?.avatar_display);
+                      const senderName = isMine
+                        ? (msg.sender?.display_name || myProfile?.name || user?.username || "من")
+                        : (msg.sender?.display_name || activeConversation.other_participant?.display_name || "همکار");
+                      const senderInitial = String(senderName || "ک").trim()[0] || "ک";
+
+                      const avatarEl = (
+                        <Avatar
+                          src={senderAvatar}
+                          alt={senderName}
+                          sx={{
+                            width: 32,
+                            height: 32,
+                            fontSize: 13,
+                            fontWeight: 700,
+                            bgcolor: isMine ? NAVY : BEIGE,
+                            color: isMine ? "#fff" : NAVY,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {senderInitial}
+                        </Avatar>
+                      );
+
                       return (
                         <Box
                           key={msg.id}
                           sx={{
                             display: "flex",
-                            flexDirection: "column",
-                            alignItems: isMine ? "flex-end" : "flex-start",
+                            flexDirection: "row",
+                            alignItems: "flex-end",
+                            // In RTL, flex-start aligns to RIGHT (sent), flex-end aligns to LEFT (received).
+                            justifyContent: isMine ? "flex-start" : "flex-end",
+                            gap: 1,
                             maxWidth: "100%",
                           }}
                         >
+                          {isMine && avatarEl}
                           <Box
                             sx={{
-                              maxWidth: { xs: "85%", md: "70%" },
+                              maxWidth: { xs: "78%", md: "66%" },
                               p: 1.6,
                               borderRadius: 2.5,
-                              borderBottomLeftRadius: isMine ? 2.5 : 0.5,
                               borderBottomRightRadius: isMine ? 0.5 : 2.5,
+                              borderBottomLeftRadius: isMine ? 2.5 : 0.5,
                               bgcolor: isMine ? NAVY : "#FFFFFF",
                               color: isMine ? "#FFFFFF" : NAVY,
                               border: isMine ? "none" : `1px solid ${BORDER}`,
@@ -509,7 +549,7 @@ export default function Chat() {
                                 : "0 1px 4px rgba(0, 0, 0, 0.04)",
                             }}
                           >
-                            <Typography sx={{ fontSize: 14, lineHeight: 1.6, wordBreak: "break-word" }}>
+                            <Typography dir="auto" sx={{ fontSize: 14, lineHeight: 1.6, wordBreak: "break-word" }}>
                               {msg.content}
                             </Typography>
 
@@ -532,6 +572,7 @@ export default function Chat() {
                               )}
                             </Stack>
                           </Box>
+                          {!isMine && avatarEl}
                         </Box>
                       );
                     })

@@ -15,8 +15,7 @@ import {
   Tabs,
   Typography,
 } from '@mui/material';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import { Link, useLocation, useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 
 import {
   getProjectById,
@@ -31,6 +30,7 @@ import {
 import { fa } from '../utils/fa';
 
 import JoinRequestCard from '../components/JoinRequestCard';
+import PageBackNav from '../components/PageBackNav';
 import TeamGlance from '../components/TeamGlance';
 import DecisionToast from '../components/DecisionToast';
 
@@ -69,6 +69,15 @@ export default function ProjectRequests() {
   const { projectId } = useParams();
   const location = useLocation();
   const fromCreated = location.state?.from === 'created';
+  const originTrail =
+    Array.isArray(location.state?.trail) && location.state.trail.length > 0
+      ? location.state.trail
+      : [
+          {
+            label: fromCreated ? 'پروژه‌های من' : 'درخواست‌های بررسی',
+            to: fromCreated ? '/my-projects' : '/my-projects?tab=review',
+          },
+        ];
 
   const [project, setProject] = useState(null);
   const [requests, setRequests] = useState([]);
@@ -261,18 +270,14 @@ export default function ProjectRequests() {
         </DialogActions>
       </Dialog>
 
-      <Button
-        component={Link}
-        to={fromCreated ? '/my-projects' : '/my-projects?tab=review'}
-        startIcon={<ArrowForwardIcon />}
-        sx={{
-          mb: 3,
-          color: NAVY,
-          fontWeight: 700,
-        }}
-      >
-        {fromCreated ? 'بازگشت به پروژه‌های من' : 'بازگشت به درخواست‌های بررسی'}
-      </Button>
+      <PageBackNav
+        trail={originTrail}
+        currentLabel={
+          project?.title
+            ? `مدیریت ${project.title}`
+            : 'بررسی درخواست‌های عضویت'
+        }
+      />
 
       <Box sx={{ mb: 4 }}>
         <Typography

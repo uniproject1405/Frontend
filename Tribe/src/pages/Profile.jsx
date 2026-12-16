@@ -6,12 +6,14 @@ import {
   Avatar,
   Box,
   Button,
-  Container,
+  Divider,
   Snackbar,
   Stack,
   Typography,
 } from '@mui/material';
 import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
+import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 
 import ExploreProjectCard from '../components/ExploreProjectCard';
 import ProfileEditDialog from '../components/ProfileEditDialog';
@@ -124,6 +126,7 @@ function ProjectsSection({ title, projects }) {
             <ExploreProjectCard
               key={project.id}
               project={project}
+              originTrail={[{ label: 'پروفایل', to: '/profile' }]}
             />
           ))}
         </Box>
@@ -219,187 +222,161 @@ export default function Profile() {
 
   const p = data?.profile;
 
-  const links = p
-  ? [
-      ['GitHub', p.links.github],
-      ['LinkedIn', p.links.linkedin],
-      ['Email', p.links.email && `mailto:${p.links.email}`],
-    ].filter(([, href]) => href)
-  : [];
+  const contactLinks = p
+    ? [
+        ['GitHub', p.links.github, false],
+        ['LinkedIn', p.links.linkedin, false],
+        [p.links.email || 'ایمیل', p.links.email && `mailto:${p.links.email}`, true],
+      ].filter(([, href]) => href)
+    : [];
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        bgcolor: '#F4F6F8',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <Container maxWidth="lg" sx={{ py: 3, flex: 1 }}>
-        
-        {error && <Alert severity="error">{error}</Alert>}
+    <Box>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-        {!p && !error && (
-          <Typography color="text.secondary">
-            در حال بارگذاری پروفایل...
-          </Typography>
-        )}
+      {!p && !error && (
+        <Typography color="text.secondary">
+          در حال بارگذاری پروفایل...
+        </Typography>
+      )}
 
-        {p && (
-          <>
-            {p.exists === false && (
-              <Alert
-                severity="info"
-                sx={{ mb: 3 }}
-                action={
-                  <Button color="inherit" size="small" onClick={() => setEditing(true)}>
-                    تکمیل پروفایل
-                  </Button>
-                }
-              >
-                پروفایل شما هنوز تکمیل نشده است. برای ساخت پروژه یا ارسال درخواست عضویت، نام، عنوان شغلی و حداقل یک مهارت انگلیسی ثبت کنید.
-              </Alert>
-            )}
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              spacing={3}
-              sx={{ alignItems: 'flex-start', mb: 5 }}
+      {p && (
+        <>
+          {p.exists === false && (
+            <Alert
+              severity="info"
+              sx={{ mb: 3 }}
+              action={
+                <Button color="inherit" size="small" onClick={() => setEditing(true)}>
+                  تکمیل پروفایل
+                </Button>
+              }
             >
-              <Avatar
-                src={p.avatarUrl || undefined}
-                sx={{
-                  width: 96,
-                  height: 96,
-                  fontSize: 34,
-                  bgcolor: '#CDD5DB',
-                  color: NAVY,
-                  flexShrink: 0,
-                }}
-              >
-                {initials(p.name)}
-              </Avatar>
+              پروفایل شما هنوز تکمیل نشده است. برای ساخت پروژه یا ارسال درخواست عضویت، نام، عنوان شغلی و حداقل یک مهارت انگلیسی ثبت کنید.
+            </Alert>
+          )}
 
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="h4" dir="auto" color={NAVY} sx={{ fontWeight: 800 }}>
-                  {p.name}
-                </Typography>
+          <Box sx={{ ...cardSx, mb: 3.5 }}>
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              spacing={3}
+              sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', md: 'center' } }}
+            >
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5} sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, flex: 1, minWidth: 0 }}>
+                <Avatar
+                  src={p.avatarUrl || undefined}
+                  sx={{
+                    width: 88,
+                    height: 88,
+                    fontSize: 32,
+                    bgcolor: '#CDD5DB',
+                    color: NAVY,
+                    flexShrink: 0,
+                  }}
+                >
+                  {initials(p.name)}
+                </Avatar>
 
-                {p.username && (
-                  <Typography
-                    dir="ltr"
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
+                    <Typography variant="h4" dir="auto" color={NAVY} sx={{ fontWeight: 800 }}>
+                      {p.name}
+                    </Typography>
+                    {p.username && (
+                      <Typography dir="ltr" sx={{ color: '#7A899B', fontSize: 14 }}>
+                        @{p.username}
+                      </Typography>
+                    )}
+                  </Stack>
+
+                  {p.headline && (
+                    <Typography dir="auto" color="#4B6382" sx={{ mt: 0.5, fontWeight: 500 }}>
+                      {p.headline}
+                    </Typography>
+                  )}
+
+                  {p.summary && (
+                    <Typography dir="auto" color="text.secondary" sx={{ mt: 1, lineHeight: 1.8 }}>
+                      {p.summary}
+                    </Typography>
+                  )}
+
+                  {(contactLinks.length > 0 || p.openToCollab.enabled || p.availableToHelp.enabled) && (
+                    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center', mt: 2 }}>
+                      {p.openToCollab.enabled && <StatusBadge color={BADGE_COLLAB}>آماده‌ی همکاری</StatusBadge>}
+                      {p.availableToHelp.enabled && <StatusBadge color={BADGE_HELP}>آماده‌ی کمک به دیگران</StatusBadge>}
+                      {contactLinks.map(([label, href, isMail]) => (
+                        <Button
+                          key={label}
+                          component="a"
+                          href={href}
+                          target={isMail ? undefined : '_blank'}
+                          rel={isMail ? undefined : 'noopener noreferrer'}
+                          size="small"
+                          variant="outlined"
+                          startIcon={isMail ? <EmailOutlinedIcon fontSize="small" /> : undefined}
+                          endIcon={isMail ? undefined : <OutArrow fontSize="small" />}
+                          sx={{
+                            borderColor: '#E3E8EF',
+                            color: NAVY,
+                            bgcolor: '#FAFCFE',
+                            textTransform: 'none',
+                            borderRadius: 1.5,
+                            '&:hover': { bgcolor: '#F0F3F8', borderColor: '#CDD5DB' },
+                          }}
+                        >
+                          <bdi dir={isMail ? 'ltr' : 'auto'}>{label}</bdi>
+                        </Button>
+                      ))}
+                    </Stack>
+                  )}
+                </Box>
+              </Stack>
+
+              <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', md: 'block' } }} />
+
+              <Stack spacing={1.5} sx={{ minWidth: { md: 220 }, alignItems: { xs: 'stretch', md: 'flex-end' } }}>
+                <Stack direction="row" spacing={3} sx={{ justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
+                  <Box sx={{ textAlign: { xs: 'right', md: 'center' } }}>
+                    <Typography variant="h5" color={NAVY} sx={{ fontWeight: 800 }}>
+                      {fa(data.createdProjects.length)}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      پروژه ساخته‌شده
+                    </Typography>
+                  </Box>
+                  <Box sx={{ textAlign: { xs: 'right', md: 'center' } }}>
+                    <Typography variant="h5" color={NAVY} sx={{ fontWeight: 800 }}>
+                      {fa(data.joinedProjects.length)}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      تیم عضوشده
+                    </Typography>
+                  </Box>
+                </Stack>
+
+                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+                  <Button
+                    variant="contained"
+                    startIcon={<EditOutlinedIcon />}
+                    onClick={() => setEditing(true)}
                     sx={{
-                      color: '#7A899B',
-                      fontSize: 14,
-                      mt: 0.5,
-                      textAlign: 'left',
-                      width: 'fit-content',
+                      bgcolor: NAVY,
+                      color: '#FFFFFF',
+                      px: 2.2,
+                      fontWeight: 700,
+                      '&:hover': { bgcolor: '#0B2454' },
                     }}
                   >
-                    @{p.username}
-                  </Typography>
-                )}
-
-                {p.headline && (
-                  <Typography dir="auto" color="#4B6382" sx={{ mt: 0.75 }}>
-                    {p.headline}
-                  </Typography>
-                )}
-
-                {p.summary && (
-                  <Typography
-                    dir="auto"
-                    color="text.secondary"
-                    sx={{ mt: 1.5, lineHeight: 1.9 }}
-                  >
-                    {p.summary}
-                  </Typography>
-                )}
-
-                {links.length > 0 && (
-                  <Stack
-                    direction="row"
-                    spacing={1.5}
-                    useFlexGap
-                    sx={{ flexWrap: 'wrap', alignItems: 'center', mt: 2 }}
-                  >
-                    {links.map(([label, href]) => (
-                      <Button
-                        key={label}
-                        component="a"
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        size="small"
-                        endIcon={<OutArrow fontSize="small" />}
-                        sx={{
-                          bgcolor: '#fff',
-                          border: '1px solid #E3E8EF',
-                          color: NAVY,
-                          textTransform: 'none',
-                          px: 1.75,
-                          '&:hover': {
-                            bgcolor: '#F0F3F8',
-                          },
-                        }}
-                      >
-                        {label}
-                      </Button>
-                    ))}
-
-                    <Typography variant="caption" color="text.secondary">
-                      لینک‌هایی که خودتان اضافه کرده‌اید
-                    </Typography>
-                  </Stack>
-                )}
-
-                {(p.openToCollab.enabled ||
-                  p.availableToHelp.enabled) && (
-                  <Stack
-                    direction="row"
-                    spacing={1.5}
-                    useFlexGap
-                    sx={{ flexWrap: 'wrap', mt: 2.5 }}
-                  >
-                    {p.openToCollab.enabled && (
-                      <StatusBadge color={BADGE_COLLAB}>
-                        آماده‌ی همکاری
-                      </StatusBadge>
-                    )}
-
-                    {p.availableToHelp.enabled && (
-                      <StatusBadge color={BADGE_HELP}>
-                        آماده‌ی کمک به دیگران
-                      </StatusBadge>
-                    )}
-                  </Stack>
-                )}
-              </Box>
-
-              <Button
-                variant="outlined"
-                onClick={() => setEditing(true)}
-                sx={{
-                  alignSelf: 'flex-start',
-                  display: 'inline-flex',
-                  width: 'auto',
-                  bgcolor: '#071739',
-                  color: '#FFFFFF',
-                  borderColor: '#071739',
-                  px: 2,
-                  py: 0.7,
-                  minWidth: 'auto',
-                  fontSize: '0.85rem',
-                  flexShrink: 0,
-                  '&:hover': {
-                    bgcolor: '#0B2454',
-                    borderColor: '#0B2454',
-                  },
-                }}
-              >
-                ویرایش پروفایل
-              </Button>
+                    ویرایش پروفایل
+                  </Button>
+                  <Button component={RouterLink} to="/my-projects" variant="outlined" sx={{ borderColor: '#CDD5DB', color: NAVY }}>
+                    مدیریت پروژه‌ها
+                  </Button>
+                </Stack>
+              </Stack>
             </Stack>
+          </Box>
 
             <Box
               sx={{
@@ -604,9 +581,8 @@ export default function Profile() {
                 onSave={handleSave}
               />
             )}
-          </>
-        )}
-      </Container>
+        </>
+      )}
 
       <Snackbar
         open={saved}
