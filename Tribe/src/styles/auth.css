@@ -9,7 +9,7 @@
 /* ---------- صفحه ---------- */
 .auth-page {
   display: grid !important;
-  grid-template-columns: 53.2% 46.8% !important;
+  grid-template-columns: 56% 44% !important;
   min-height: 100vh;
   width: 100%;
   direction: ltr;
@@ -128,10 +128,9 @@
 
 .hv-card {
   position: absolute;
-  /* کارت اصلی را به مرکز پنل معرفی نزدیک‌تر می‌کنیم. */
-  left: 26%;
+  left: 20%;
   top: 7%;
-  width: 45%;
+  width: 48%;
   padding: 1.1em;
   background: #fff;
   border-radius: 1.2em;
@@ -214,13 +213,7 @@
 .hv-chip span { display: flex; flex-direction: column; text-align: right; }
 .hv-chip small { font-size: .72em; color: var(--text-faint); }
 .hv-chip strong { font-size: .86em; font-weight: 700; white-space: nowrap; }
-.hv-chip-idea {
-  right: -7%;
-  top: 22%;
-  rotate: 3deg;
-  /* همراه با جابه‌جایی کارت اصلی، کارت ایده هم کمی راست‌تر می‌رود. */
-  max-width: 34%;
-}
+.hv-chip-idea { right: 0; top: 22%; rotate: 3deg; }
 .hv-chip-member { left: 2%; bottom: 4%; rotate: -3deg; }
 .hv-member-avatar {
   display: grid !important;
@@ -422,19 +415,6 @@
 
 :focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
-/* ---------- لپ‌تاپ‌های باریک: حفظ فاصله کارت‌ها ---------- */
-@media (min-width: 1025px) and (max-width: 1280px) {
-  .hv-card {
-    left: 22%;
-    width: 46%;
-  }
-
-  .hv-chip-idea {
-    right: -5%;
-    max-width: 35%;
-  }
-}
-
 /* ---------- تبلت و موبایل: فقط فرم، بدون پنل چپ ---------- */
 @media (max-width: 1024px) {
   .auth-page { display: flex !important; flex-direction: column; overflow: auto; font-size: 16px; }
@@ -475,83 +455,3 @@
 }
 .auth-form-box .auth-submit:active:not(.Mui-disabled),
 .auth-form-box .auth-google:active { transform: scale(.985); }
-
-
-/* ---------- نسخه اختصاصی صفحه بازیابی مطابق طرح مرجع ---------- */
-.auth-page--recovery .auth-showcase-content {
-  max-width: 34em;
-  transform: translateY(-.2em);
-}
-.auth-page--recovery .auth-showcase-text { padding-inline: .15em; }
-.auth-page--recovery .auth-showcase .auth-kicker {
-  margin-bottom: .55em;
-  font-size: .78em;
-}
-.auth-page--recovery .auth-showcase .auth-slogan {
-  font-size: 2.45em;
-  line-height: 1.38;
-}
-/* تصویر بازیابی به اجزای مستقل تقسیم شده تا مثل عناصر صفحه ورود و ثبت‌نام شناور باشد. */
-.auth-page--recovery .recovery-hero {
-  width: 90%;
-  max-width: 39em;
-  margin-top: 2em;
-  container-type: normal;
-}
-.auth-page--recovery .recovery-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.auth-page--recovery .recovery-hero {
-  position: relative;
-}
-.auth-page--recovery .recovery-dot {
-  position: absolute;
-  z-index: 1;
-  width: .9em;
-  height: .9em;
-  border-radius: 50%;
-  pointer-events: none;
-  animation: dot-pulse 3.2s ease-in-out infinite;
-}
-.auth-page--recovery .recovery-dot--sand {
-  left: 16.25%;
-  top: 41.95%;
-  background: #e8c99e;
-  --dot: 201, 154, 91;
-}
-.auth-page--recovery .recovery-dot--blue {
-  left: 81.25%;
-  top: 73.05%;
-  background: #4d6fa3;
-  --dot: 77, 111, 163;
-  animation-delay: -1.6s;
-}
-.auth-page--recovery .recovery-float {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: float-y 5.8s ease-in-out infinite alternate;
-}
-.auth-page--recovery .recovery-float--card { --float: 5px; animation-duration: 7s; }
-.auth-page--recovery .recovery-float--key { --float: 10px; animation-duration: 5s; animation-delay: -1.7s; }
-.auth-page--recovery .recovery-float--check { --float: 9px; animation-duration: 5.6s; animation-delay: -3.2s; }
-.auth-page--recovery .recovery-float--lock { --float: 7px; animation-duration: 6.2s; animation-delay: -2.4s; }
-.auth-page--recovery .recovery-ring { transform-box: fill-box; transform-origin: center; animation: breathe 8s ease-in-out infinite alternate; }
-.auth-page--recovery .auth-form-box { max-width: 24em; }
-.auth-page--recovery .auth-form-box .auth-intro { margin-bottom: 1.6em; }
-.auth-page--recovery .auth-form-box .auth-intro h1 { font-size: 1.55em; }
-.auth-page--recovery .auth-form-box .auth-intro p { font-size: .82em; }
-.auth-page--recovery .auth-form-box .auth-switch { margin-top: 1.05em; }
-.auth-page--recovery .auth-form-box .auth-submit { height: 3em; }
-
-@media (max-width: 1024px) {
-  .auth-page--recovery .auth-showcase { display: none; }
-}
-
-
-@media (min-width: 1025px) and (max-width: 1440px) {
-  .auth-page--recovery .recovery-hero { width: 84%; max-width: 34em; margin-top: 1.8em; }
-  .auth-page--recovery .auth-showcase .auth-slogan { font-size: 2.3em; }
-}

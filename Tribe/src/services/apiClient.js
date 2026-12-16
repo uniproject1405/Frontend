@@ -1,392 +1,87 @@
+import { getRefreshToken, getToken, updateStoredTokens } from "../utils/tokenStorage.js";
 
-import {
-  getAccessToken,
-  getRefreshToken,
-  getSessionScope,
-  saveTokens,
-  clearStored,
-} from "../utils/tokenStorage.js";
+// خالی = درخواست‌ها از طریق پروکسی Vite (vite.config.js) به بک‌اند می‌روند
+// Paths already start with /api, so a trailing slash or /api is trimmed (no /api/api).
+export const BASE_URL = (import.meta.env.VITE_API_URL ?? "").trim().replace(/\/+$/, "").replace(/\/api$/, "");
 
-const BASE_URL = (import.meta.env.VITE_API_URL ?? "")
-  .trim()
-  .replace(/\/+$/, "")
-  .replace(/\/api$/, "");
-
+// احراز هویت JWT در بک‌اند با هدر Bearer کار می‌کند
 const AUTH_SCHEME = "Bearer";
-const REFRESH_PATH = "/api/users/token/refresh/";
-const REFRESH_LOCK = "tribe-auth-refresh";
-const REFRESH_TIMEOUT = 15000;
 
 export class ApiError extends Error {
   constructor(status, data) {
-    super(
-      data?.detail ||
-      data?.message ||
-      "API error"
-    );
-
-    this.name = "ApiError";
-    this.status = status;
+    super("API error");
+    this.status = status; // 0 یعنی خطای شبکه
     this.data = data;
   }
 }
 
-let sessionExpiredHandler = null;
-let refreshPromise = null;
-
+// AuthProvider این تابع را تنظیم می‌کند تا با خطای ۴۰۱ کاربر خارج شود
+let unauthorizedHandler = null;
 export function setUnauthorizedHandler(fn) {
-  sessionExpiredHandler = fn;
+  unauthorizedHandler = fn;
 }
 
-function sessionChangedError() {
-  return new ApiError(409, {
-    detail: "Authentication session has changed.",
-  });
-}
-
-function assertSession(expectedScope) {
-  if (getSessionScope() !== expectedScope) {
-    throw sessionChangedError();
-  }
-}
-
-function expireSession(
-  expectedScope,
-  expectedRefresh
-) {
-  if (
-    !expectedScope ||
-    getSessionScope() !== expectedScope ||
-    getRefreshToken() !== expectedRefresh
-  ) {
-    return;
-  }
-
-  clearStored();
-  sessionExpiredHandler?.();
-}
-
-function assertNotAborted(signal) {
-  if (signal?.aborted) {
-    throw new DOMException(
-      "Request aborted.",
-      "AbortError"
-    );
-  }
-}
-
-async function refreshAccessToken(
-  tokenUsed,
-  expectedScope
-) {
-  const executeRefresh = async () => {
-    assertSession(expectedScope);
-
-    const currentAccess = getAccessToken();
-    const refresh = getRefreshToken();
-
-    // درخواست دیگری قبلاً توکن را تمدید کرده است.
-    if (
-      currentAccess &&
-      currentAccess !== tokenUsed &&
-      refresh
-    ) {
-      return currentAccess;
-    }
-
-    if (!refresh) {
-      expireSession(expectedScope, refresh);
-
-      throw new ApiError(401, {
-        detail: "Refresh token is missing.",
-      });
-    }
-
-    const controller = new AbortController();
-
-    const timeout = setTimeout(
-      () => controller.abort(),
-      REFRESH_TIMEOUT
-    );
-
-    let response;
-    let data = null;
-
+let refreshPromise = null;
+async function tryRefreshAccessToken() {
+  const refresh = getRefreshToken();
+  if (!refresh) return null;
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
     try {
-      response = await fetch(
-        `${BASE_URL}${REFRESH_PATH}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ refresh }),
-          signal: controller.signal,
-        }
-      );
-
-      try {
-        data = await response.json();
-      } catch (error) {
-        if (error?.name === "AbortError") {
-          throw error;
-        }
-      }
-    } catch (error) {
-      // خطای شبکه یا Timeout نباید نشست را پاک کند.
-      throw new ApiError(0, {
-        detail:
-          error?.name === "AbortError"
-            ? "Token refresh timed out."
-            : "Network connection failed.",
+      const res = await fetch(`${BASE_URL}/api/users/token/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh }),
       });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!data?.access) return null;
+      updateStoredTokens({ token: data.access, refresh: data.refresh || refresh });
+      return data.access;
+    } catch {
+      return null;
     } finally {
-      clearTimeout(timeout);
-    }
-
-    assertSession(expectedScope);
-
-    // اگر توکن در این فاصله تغییر کرده است،
-    // پاسخ قدیمی نباید نشست جدید را بازنویسی کند.
-    if (getRefreshToken() !== refresh) {
-      const latestAccess = getAccessToken();
-
-      if (
-        latestAccess &&
-        latestAccess !== tokenUsed
-      ) {
-        return latestAccess;
-      }
-
-      throw sessionChangedError();
-    }
-
-    if (!response.ok) {
-      if ([400, 401, 403].includes(response.status)) {
-        expireSession(expectedScope, refresh);
-      }
-
-      throw new ApiError(
-        response.status,
-        data
-      );
-    }
-
-    if (!data?.access || !data?.refresh) {
-      throw new ApiError(502, {
-        detail: "Invalid token response.",
-      });
-    }
-
-    // ذخیره جفت توکن و اطلاع‌رسانی به AuthProvider
-    const saved = saveTokens({
-      access: data.access,
-      refresh: data.refresh,
-    });
-
-    if (!saved) {
-      throw sessionChangedError();
-    }
-
-    return data.access;
-  };
-
-  // جلوگیری از Refresh هم‌زمان بین تب‌های مشترک
-  if (
-    typeof navigator !== "undefined" &&
-    navigator.locks?.request
-  ) {
-    return navigator.locks.request(
-      `${REFRESH_LOCK}:${expectedScope}`,
-      { mode: "exclusive" },
-      executeRefresh
-    );
-  }
-
-  return executeRefresh();
-}
-
-function getFreshAccessToken(
-  tokenUsed,
-  expectedScope
-) {
-  if (!expectedScope) {
-    return Promise.reject(
-      new ApiError(401, {
-        detail: "Authentication session is missing.",
-      })
-    );
-  }
-
-  // تمام درخواست‌های یک نشست منتظر Promise مشترک هستند.
-  if (
-    refreshPromise &&
-    refreshPromise.scope === expectedScope
-  ) {
-    return refreshPromise.promise;
-  }
-
-  const pending = {
-    scope: expectedScope,
-    promise: null,
-  };
-
-  pending.promise = refreshAccessToken(
-    tokenUsed,
-    expectedScope
-  ).finally(() => {
-    if (refreshPromise === pending) {
       refreshPromise = null;
     }
-  });
-
-  refreshPromise = pending;
-
-  return pending.promise;
+  })();
+  return refreshPromise;
 }
 
-async function send(
-  path,
-  {
-    method,
-    body,
-    auth,
-    signal,
-    accessToken,
-  } = {}
-) {
-  const headers = {};
-  let payload = body;
+export async function request(path, { method = "GET", body, auth = true, _retried = false } = {}) {
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const headers = isFormData ? {} : { "Content-Type": "application/json" };
+  const token = getToken();
+  if (auth && token) headers.Authorization = `${AUTH_SCHEME} ${token}`;
 
-  if (
-    body !== undefined &&
-    !(body instanceof FormData)
-  ) {
-    headers["Content-Type"] = "application/json";
-    payload = JSON.stringify(body);
-  }
-
-  if (auth && accessToken) {
-    headers.Authorization =
-      `${AUTH_SCHEME} ${accessToken}`;
-  }
-
-  let response;
-
+  let res;
   try {
-    response = await fetch(
-      `${BASE_URL}${path}`,
-      {
-        method,
-        headers,
-        body: payload,
-        signal,
-      }
-    );
-  } catch (error) {
-    if (error?.name === "AbortError") {
-      throw error;
-    }
-
-    throw new ApiError(0, {
-      detail: "Network connection failed.",
+    res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      body: isFormData ? body : body ? JSON.stringify(body) : undefined,
     });
+  } catch {
+    throw new ApiError(0, null);
   }
 
   let data = null;
-
   try {
-    data = await response.json();
-  } catch (error) {
-    if (error?.name === "AbortError") {
-      throw error;
+    data = await res.json();
+  } catch {
+    /* پاسخ بدون بدنه */
+  }
+
+  if (!res.ok) {
+    if (res.status === 401 && auth && token !== "mock-token" && !_retried) {
+      const nextToken = await tryRefreshAccessToken();
+      if (nextToken) {
+        return request(path, { method, body, auth, _retried: true });
+      }
+      if (unauthorizedHandler) unauthorizedHandler();
+    } else if (res.status === 401 && auth && unauthorizedHandler && token !== "mock-token") {
+      unauthorizedHandler();
     }
+    throw new ApiError(res.status, data);
   }
-
-  return { response, data };
-}
-
-export async function request(
-  path,
-  {
-    method = "GET",
-    body,
-    auth = true,
-    signal,
-    retry = true,
-  } = {}
-) {
-  const initialScope = getSessionScope();
-  const tokenUsed = getAccessToken();
-
-  let refreshUsed = getRefreshToken();
-  let accessUsed = tokenUsed;
-
-  let { response, data } = await send(path, {
-    method,
-    body,
-    auth,
-    signal,
-    accessToken: tokenUsed,
-  });
-
-  if (
-    response.status === 401 &&
-    auth &&
-    retry &&
-    path !== REFRESH_PATH
-  ) {
-    assertNotAborted(signal);
-    assertSession(initialScope);
-
-    const currentAccess = getAccessToken();
-
-    const freshAccess =
-      currentAccess &&
-      currentAccess !== tokenUsed
-        ? currentAccess
-        : await getFreshAccessToken(
-            tokenUsed,
-            initialScope
-          );
-
-    assertNotAborted(signal);
-    assertSession(initialScope);
-
-    accessUsed = freshAccess;
-    refreshUsed = getRefreshToken();
-
-    // درخواست اولیه فقط یک مرتبه تکرار می‌شود.
-    ({ response, data } = await send(path, {
-      method,
-      body,
-      auth,
-      signal,
-      accessToken: freshAccess,
-    }));
-  }
-
-  if (!response.ok) {
-    if (
-      response.status === 401 &&
-      auth &&
-      getAccessToken() === accessUsed
-    ) {
-      expireSession(
-        initialScope,
-        refreshUsed
-      );
-    }
-
-    throw new ApiError(
-      response.status,
-      data
-    );
-  }
-
-  if (auth) {
-    assertSession(initialScope);
-  }
-
   return data;
 }
