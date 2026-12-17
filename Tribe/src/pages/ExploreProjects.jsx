@@ -329,18 +329,6 @@ export default function ExploreProjects() {
           />
         ))}
       </Box>
-
-      {!loading && !error && projects.length > 0 && (
-        <Typography
-          color="text.secondary"
-          sx={{
-            textAlign: 'center',
-            mt: 6,
-          }}
-        >
-          همه پروژه‌ها را مشاهده کردید. همکاری بزرگ بعدی شما از همین‌جا شروع می‌شود.
-        </Typography>
-      )}
     </>
   );
 }
