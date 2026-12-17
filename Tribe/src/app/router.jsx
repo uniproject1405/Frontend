@@ -56,7 +56,7 @@ const router = createBrowserRouter([
   { path: "/reset-password", element: <ResetPassword /> },
   { path: "/terms", element: <TermsPage /> },
 
-  // Signed-in pages: need a login, otherwise redirected to /login
+  // Signed-in pages: need a login, otherwise redirected to landing page (/)
   {
     element: <ProtectedRoute />,
     children: [

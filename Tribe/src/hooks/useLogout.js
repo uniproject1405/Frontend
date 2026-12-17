@@ -17,6 +17,6 @@ export function useLogout() {
 
   return useCallback(() => {
     logout();
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   }, [logout, navigate]);
 }
