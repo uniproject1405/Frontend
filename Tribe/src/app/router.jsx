@@ -19,10 +19,12 @@ import ProjectRequests from "../pages/ProjectRequests";
 import EditProject from "../pages/EditProject";
 import Notifications from "../pages/Notifications";
 import Profile from "../pages/Profile";
+import PublicProfile from "../pages/PublicProfile.jsx";
 import Chat from "../pages/Chat";
 import SkillSwap from "../pages/SkillSwap";
 import SiteInfoPage from "../pages/SiteInfoPage";
 import FeedbackPage from "../pages/FeedbackPage";
+
 
 
 // The ONE route table. Add a page here and nowhere else.
@@ -33,6 +35,7 @@ const router = createBrowserRouter([
     children: [
       { path: "/", element: <Home /> },
       { path: "/explore", element: <ExploreProjects /> },
+      { path: "/users/:publicId/profile", element: <PublicProfile /> },
       { path: "/projects/:projectId", element: <ProjectDetails /> },
       { path: "/skill-swap", element: <SkillSwap /> },
       { path: "/story", element: <SiteInfoPage key="our-story" slug="our-story" /> },

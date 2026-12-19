@@ -1,11 +1,12 @@
 import { Box, Button, Stack, Typography } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import { timeAgo } from '../utils/timeAgo';
-
+import { useNavigate } from "react-router";
 const NAVY = '#071739';
 
 // One applicant. Pending → reject/accept buttons; decided → the outcome label.
 export default function JoinRequestCard({ request, busy, canAccept, isActiveMember, onDecide, onRemoveMember }) {
+  const navigate = useNavigate();
   const { name, role, appliedAt, skills, message, status, applicantPublicId } = request;
 
   return (
@@ -14,6 +15,16 @@ export default function JoinRequestCard({ request, busy, canAccept, isActiveMemb
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
         {role}، {timeAgo(appliedAt)} درخواست داد
       </Typography>
+      {applicantPublicId && (
+        <Button
+          size="small"
+          variant="text"
+          onClick={() => navigate(`/users/${applicantPublicId}/profile`)}
+          sx={{ mt: 1 }}
+        >
+          مشاهده پروفایل
+        </Button>
+      )}
 
       {skills.length > 0 && (
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1.75 }}>
