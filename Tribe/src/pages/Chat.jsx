@@ -35,6 +35,7 @@ import {
 import { useAuth } from "../hooks/useAuth.js";
 import { useHeaderIdentity } from "../services/profileService";
 import { fa, faCount } from "../utils/fa";
+import { Link as RouterLink } from "react-router";
 
 const cleanAvatar = (url) =>
   url && !String(url).includes("default-avatar") ? url : undefined;
@@ -432,26 +433,45 @@ export default function Chat() {
                       </IconButton>
                     )}
 
-                    <Avatar
-                      src={cleanAvatar(activeConversation.other_participant?.avatar_display)}
-                      sx={{
-                        width: 40,
-                        height: 40,
-                        bgcolor: BEIGE,
-                        color: NAVY,
-                        fontWeight: 700,
-                        fontSize: 16,
-                      }}
-                    >
-                      {(activeConversation.other_participant?.display_name || "ت").trim()[0]}
-                    </Avatar>
+                    {activeConversation.other_participant?.public_id ? (
+                      <Avatar
+                        component={RouterLink}
+                        to={`/users/${activeConversation.other_participant.public_id}/profile`}
+                        src={cleanAvatar(activeConversation.other_participant?.avatar_display)}
+                        sx={{ cursor: "pointer" }}
+                      >
+                        {(activeConversation.other_participant?.display_name || "ت").trim()[0]}
+                      </Avatar>
+                    ) : (
+                      <Avatar
+                        src={cleanAvatar(activeConversation.other_participant?.avatar_display)}
+                      >
+                        {(activeConversation.other_participant?.display_name || "ت").trim()[0]}
+                      </Avatar>
+                    )}
 
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography noWrap sx={{ fontWeight: 700, fontSize: 15.5, color: NAVY }}>
-                        {activeConversation.other_participant?.display_name || activeConversation.other_participant?.username}
+                      <Typography
+                        noWrap
+                        onClick={() => {
+                          const publicId = activeConversation.other_participant?.public_id;
+                          if (publicId) navigate(`/users/${publicId}/profile`);
+                        }}
+                        sx={{
+                          fontWeight: 700,
+                          fontSize: 15.5,
+                          color: NAVY,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {activeConversation.other_participant?.display_name ||
+                          activeConversation.other_participant?.username}
                       </Typography>
+
                       <Typography variant="caption" sx={{ color: MUTED, display: "block" }}>
-                        <bdi dir="ltr">@{activeConversation.other_participant?.username || "همکار"}</bdi>
+                        <bdi dir="ltr">
+                          @{activeConversation.other_participant?.username || "همکار"}
+                        </bdi>
                       </Typography>
                     </Box>
                   </Stack>
