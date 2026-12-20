@@ -1,5 +1,6 @@
+
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useParams, useNavigate } from "react-router";
 import {
   Avatar,
   Box,
@@ -7,13 +8,32 @@ import {
   Chip,
   CircularProgress,
   Container,
+  Dialog,
   Stack,
   Typography,
 } from "@mui/material";
+
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import { useNavigate } from "react-router";
-import { fetchPublicProfile } from "../services/profileService";
+import CodeRoundedIcon from "@mui/icons-material/CodeRounded";
+import HandshakeRoundedIcon from "@mui/icons-material/HandshakeRounded";
+import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
+import LinkRoundedIcon from "@mui/icons-material/LinkRounded";
+import GitHubIcon from "@mui/icons-material/GitHub";
+import LinkedInIcon from "@mui/icons-material/LinkedIn";
+import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
+
 import Link from "@mui/material/Link";
+import { fetchPublicProfile } from "../services/profileService";
+
+const COLORS = {
+  navy: "#071739",
+  blue: "#4B6382",
+  blueGray: "#A4B5C4",
+  lightGray: "#CDD5DB",
+  brown: "#A68868",
+  beige: "#E3C39D",
+  background: "#F5F7FA",
+};
 
 export default function PublicProfile() {
   const { publicId } = useParams();
@@ -22,6 +42,7 @@ export default function PublicProfile() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -54,7 +75,7 @@ export default function PublicProfile() {
   if (loading) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
-        <CircularProgress />
+        <CircularProgress sx={{ color: COLORS.navy }} />
       </Box>
     );
   }
@@ -72,155 +93,398 @@ export default function PublicProfile() {
     );
   }
 
+  const sections = {
+    heading: {
+      fontWeight: 700,
+      color: COLORS.navy,
+      fontSize: "1.15rem",
+      mb: 2,
+    },
+    icon: {
+      color: COLORS.blue,
+      fontSize: 25,
+    },
+  };
+
   return (
-    <Container maxWidth="md" sx={{ py: 5, direction: "rtl" }}>
-      <Button
-        startIcon={<ArrowBackIcon />}
-        onClick={() => navigate(-1)}
-        sx={{ mb: 3 }}
-      >
-        بازگشت
-      </Button>
+    <Box
+      dir="rtl"
+      sx={{
+        minHeight: "100vh",
+        bgcolor: COLORS.background,
+        py: { xs: 3, sm: 5 },
+        direction: "rtl",
+        overflow: "hidden",
+      }}
+    >
+      <Container maxWidth="md">
 
-      <Box
-        sx={{
-          bgcolor: "#fff",
-          border: "1px solid #E3E8EF",
-          borderRadius: 3,
-          p: { xs: 2.5, sm: 4 },
-        }}
-      >
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={2.5}
-          alignItems="center"
+        <Button
+          startIcon={<ArrowBackIcon />}
+          onClick={() => navigate(-1)}
+          sx={{
+            mb: 3,
+            color: COLORS.navy,
+            fontWeight: 600,
+            "&:hover": {
+              bgcolor: "rgba(75,99,130,0.08)",
+            },
+          }}
         >
-          <Avatar
-            src={profile.avatarUrl || undefined}
-            sx={{ width: 100, height: 100, fontSize: 36 }}
+          بازگشت
+        </Button>
+
+        <Box
+          dir="rtl"
+          sx={{
+            position: "relative",
+            bgcolor: "#fff",
+            border: `1px solid ${COLORS.lightGray}`,
+            borderRadius: 4,
+            p: { xs: 2.5, sm: 4 },
+            boxShadow: "0 8px 30px rgba(7,23,57,0.07)",
+            overflow: "hidden",
+          }}
+        >
+          {/* Decorative shapes */}
+          <Box
+            sx={{
+              position: "absolute",
+              width: 230,
+              height: 230,
+              borderRadius: "50%",
+              bgcolor: "rgba(164,181,196,0.10)",
+              top: -130,
+              left: -60,
+              pointerEvents: "none",
+            }}
+          />
+
+          <Box
+            sx={{
+              position: "absolute",
+              width: 170,
+              height: 170,
+              borderRadius: "50%",
+              border: `2px solid ${COLORS.lightGray}55`,
+              top: -80,
+              left: -20,
+              pointerEvents: "none",
+            }}
+          />
+
+          <Box
+            sx={{
+              position: "absolute",
+              width: 180,
+              height: 180,
+              borderRadius: "50%",
+              bgcolor: "rgba(227,195,157,0.25)",
+              bottom: -120,
+              right: -80,
+              pointerEvents: "none",
+            }}
+          />
+
+          {/* Profile header */}
+          <Stack
+            dir="ltr"
+            direction="row"
+            spacing={3}
+            alignItems="center"
+            sx={{
+              position: "relative",
+              mb: 4,
+              width: "100%",
+              flexWrap: "nowrap",
+            }}
           >
-            {profile.name?.charAt(0)}
-          </Avatar>
+            <Box
+              sx={{
+                p: "5px",
+                borderRadius: "50%",
+                border: `3px solid ${COLORS.brown}`,
+                display: "flex",
+                bgcolor: "#fff",
+              }}
+            >
+              <Avatar
+                src={profile.avatarUrl || undefined}
+                onClick={() => {
+                  if (profile.avatarUrl) setAvatarOpen(true);
+                }}
+                sx={{
+                  width: { xs: 115, sm: 135 },
+                  height: { xs: 115, sm: 135 },
+                  fontSize: 42,
+                  bgcolor: COLORS.navy,
+                  cursor: profile.avatarUrl ? "pointer" : "default",
+                  transition: "transform 0.25s",
+                  "&:hover": {
+                    transform: profile.avatarUrl ? "scale(1.04)" : "none",
+                  },
+                }}
+              >
+                {profile.name?.charAt(0)}
+              </Avatar>
+            </Box>
 
-          <Box sx={{ textAlign: { xs: "center", sm: "right" } }}>
-            <Typography variant="h5" fontWeight={700} color="#071739">
-              {profile.name}
-            </Typography>
-
-            <Typography color="text.secondary">
-              @{profile.username}
-            </Typography>
-
-            {profile.headline && (
-              <Typography sx={{ mt: 1 }}>
-                {profile.headline}
+            <Box
+              sx={{
+                textAlign: "right",
+                flex: 1,
+                minWidth: 0,
+              }}
+            >
+              <Typography
+                variant="h4"
+                fontWeight={800}
+                color={COLORS.navy}
+                sx={{ mb: 0.5, fontSize: { xs: 25, sm: 32 } }}
+              >
+                {profile.name}
               </Typography>
-            )}
-          </Box>
-        </Stack>
 
-        {profile.bio && (
-          <Box sx={{ mt: 4 }}>
-            <Typography variant="h6" fontWeight={700}>
-              درباره من
-            </Typography>
-            <Typography sx={{ mt: 1, lineHeight: 2 }}>
-              {profile.bio}
-            </Typography>
-          </Box>
-        )}
+              <Typography
+                color={COLORS.blue}
+                sx={{ fontSize: 16, mb: 1.5 }}
+              >
+                @{profile.username}
+              </Typography>
 
-        {profile.skills?.length > 0 && (
-          <Box sx={{ mt: 4 }}>
-            <Typography variant="h6" fontWeight={700}>
-              مهارت‌ها
-            </Typography>
-            <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1.5 }}>
-              {profile.skills.map((skill) => (
-                <Chip key={skill} label={skill} />
-              ))}
-            </Stack>
-          </Box>
-        )}
+              {profile.headline && (
+                <Box
+                  sx={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 1,
+                    bgcolor: "#F8F1E9",
+                    color: COLORS.navy,
+                    borderRadius: 5,
+                    px: 2,
+                    py: 0.8,
+                  }}
+                >
+                  <CodeRoundedIcon sx={{ color: COLORS.brown }} />
+                  <Typography fontWeight={600}>
+                    {profile.headline}
+                  </Typography>
+                </Box>
+              )}
+            </Box>
+          </Stack>
 
-        {profile.mentoringSkills?.length > 0 && (
-          <Box sx={{ mt: 4 }}>
-            <Typography variant="h6" fontWeight={700}>
-              مهارت‌های منتورینگ
-            </Typography>
-            <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1.5 }}>
-              {profile.mentoringSkills.map((skill) => (
-                <Chip key={skill} label={skill} variant="outlined" />
-              ))}
-            </Stack>
-          </Box>
-        )}
+          {/* Avatar Dialog */}
+          <Dialog
+            open={avatarOpen}
+            onClose={() => setAvatarOpen(false)}
+            maxWidth="sm"
+            fullWidth
+            PaperProps={{
+              sx: {
+                borderRadius: 4,
+                overflow: "hidden",
+                bgcolor: COLORS.navy,
+              },
+            }}
+          >
+            <Box
+              component="img"
+              src={profile.avatarUrl}
+              alt={profile.name}
+              sx={{
+                width: "100%",
+                maxHeight: "80vh",
+                objectFit: "contain",
+                display: "block",
+              }}
+            />
+          </Dialog>
 
-        {(profile.links?.github ||
+          {/* Skills */}
+          {profile.skills?.length > 0 && (
+            <Box
+              sx={{
+                position: "relative",
+                py: 3,
+                borderTop: `1px solid ${COLORS.lightGray}`,
+              }}
+            >
+              <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                <CodeRoundedIcon sx={sections.icon} />
+                <Typography sx={sections.heading}>
+                  مهارت‌ها
+                </Typography>
+              </Stack>
+
+              <Stack direction="row" flexWrap="wrap" gap={1}>
+                {profile.skills.map((skill) => (
+                  <Chip
+                    key={skill}
+                    label={skill}
+                    sx={{
+                      bgcolor: "#E9EEF3",
+                      color: COLORS.navy,
+                      fontWeight: 600,
+                      borderRadius: 3,
+                      px: 0.5,
+                      py: 2.2,
+                      "&:hover": {
+                        bgcolor: COLORS.lightGray,
+                      },
+                    }}
+                  />
+                ))}
+              </Stack>
+            </Box>
+          )}
+
+          {/* Additional information */}
+          {profile.additionalInformation?.trim() && (
+            <Box
+              sx={{
+                position: "relative",
+                py: 3,
+                borderTop: `1px solid ${COLORS.lightGray}`,
+              }}
+            >
+              <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                <HandshakeRoundedIcon sx={{ ...sections.icon, color: COLORS.brown }} />
+                <Typography sx={sections.heading}>
+                  می‌توانم در این موارد کمک کنم
+                </Typography>
+              </Stack>
+
+              <Box
+                sx={{
+                  bgcolor: "#FAF6F1",
+                  borderRight: `3px solid ${COLORS.brown}`,
+                  borderRadius: 2,
+                  p: 2,
+                }}
+              >
+                <Typography
+                  sx={{
+                    color: COLORS.blue,
+                    lineHeight: 2.2,
+                    whiteSpace: "pre-wrap",
+                  }}
+                >
+                  {profile.additionalInformation}
+                </Typography>
+              </Box>
+            </Box>
+          )}
+
+          {/* Bio */}
+          {profile.bio && (
+            <Box
+              sx={{
+                position: "relative",
+                py: 3,
+                borderTop: `1px solid ${COLORS.lightGray}`,
+              }}
+            >
+              <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                <PersonOutlineRoundedIcon sx={sections.icon} />
+                <Typography sx={sections.heading}>
+                  معرفی کوتاه
+                </Typography>
+              </Stack>
+
+              <Typography
+                sx={{
+                  color: COLORS.blue,
+                  lineHeight: 2.2,
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {profile.bio}
+              </Typography>
+            </Box>
+          )}
+
+          {/* Contact links */}
+          {(profile.links?.github ||
             profile.links?.linkedin ||
             profile.links?.email) && (
-            <Box sx={{ mt: 4 }}>
-                <Typography variant="h6" fontWeight={700}>
-                راه‌های ارتباطی
+            <Box
+              sx={{
+                position: "relative",
+                pt: 3,
+                borderTop: `1px solid ${COLORS.lightGray}`,
+              }}
+            >
+              <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                <LinkRoundedIcon sx={{ ...sections.icon, color: COLORS.brown }} />
+                <Typography sx={sections.heading}>
+                  راه‌های ارتباطی
                 </Typography>
+              </Stack>
 
-                <Stack spacing={1} sx={{ mt: 1.5 }}>
+              <Stack spacing={1.5}>
                 {profile.links?.github && (
-                    <Link
+                  <Link
                     href={profile.links.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    underline="hover"
-                    >
+                    underline="none"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.5,
+                      color: COLORS.blue,
+                      width: "fit-content",
+                      "&:hover": { color: COLORS.navy },
+                    }}
+                  >
+                    <GitHubIcon />
                     GitHub
-                    </Link>
+                  </Link>
                 )}
 
                 {profile.links?.linkedin && (
-                    <Link
+                  <Link
                     href={profile.links.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    underline="hover"
-                    >
+                    underline="none"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.5,
+                      color: COLORS.blue,
+                      width: "fit-content",
+                      "&:hover": { color: COLORS.navy },
+                    }}
+                  >
+                    <LinkedInIcon />
                     LinkedIn
-                    </Link>
+                  </Link>
                 )}
 
                 {profile.links?.email && (
-                    <Link
+                  <Link
                     href={`mailto:${profile.links.email}`}
-                    underline="hover"
-                    >
+                    underline="none"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.5,
+                      color: COLORS.blue,
+                      width: "fit-content",
+                      "&:hover": { color: COLORS.navy },
+                    }}
+                  >
+                    <EmailOutlinedIcon />
                     {profile.links.email}
-                    </Link>
+                  </Link>
                 )}
-                </Stack>
+              </Stack>
             </Box>
-            )}
-
-        {profile.openToCollab.enabled && (
-          <Box sx={{ mt: 4 }}>
-            <Typography variant="h6" fontWeight={700}>
-              آمادگی برای همکاری
-            </Typography>
-            <Typography sx={{ mt: 1 }}>
-              {profile.openToCollab.note || "آماده همکاری در پروژه‌ها"}
-            </Typography>
-          </Box>
-        )}
-
-        {profile.availableToHelp.enabled && (
-          <Box sx={{ mt: 4 }}>
-            <Typography variant="h6" fontWeight={700}>
-              آمادگی برای منتورینگ
-            </Typography>
-            <Typography sx={{ mt: 1 }}>
-              {profile.availableToHelp.note || "آماده کمک به دیگران"}
-            </Typography>
-          </Box>
-        )}
-      </Box>
-    </Container>
+          )}
+        </Box>
+      </Container>
+    </Box>
   );
 }
