@@ -108,27 +108,93 @@ function JoinArea({ details, relation, signedIn, onJoin, onLeave, detailsTrail }
   );
 }
 
-function Member({ name, headline, owner, canRemove, onRemove }) {
+
+function Member({ name, headline, owner, publicId, avatarUrl, canRemove, onRemove }) {
   const safeName = (name || "کاربر").trim() || "کاربر";
+
+  const profilePath = publicId
+    ? `/users/${publicId}/profile`
+    : undefined;
+
   return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", justifyContent: "space-between" }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0 }}>
-        <Avatar sx={{ width: 36, height: 36, fontSize: 14, bgcolor: owner ? "#E3C39D" : "#CDD5DB", color: NAVY }}>{safeName[0]}</Avatar>
+    <Stack
+      direction="row"
+      spacing={1.5}
+      sx={{
+        alignItems: "center",
+        justifyContent: "space-between",
+      }}
+    >
+      <Stack
+        direction="row"
+        spacing={1.5}
+        sx={{ alignItems: "center", minWidth: 0 }}
+      >
+        <Avatar
+          src={avatarUrl || undefined}
+          component={profilePath ? RouterLink : "div"}
+          to={profilePath}
+          sx={{
+            width: 36,
+            height: 36,
+            fontSize: 14,
+            bgcolor: owner ? "#E3C39D" : "#CDD5DB",
+            color: NAVY,
+            cursor: profilePath ? "pointer" : "default",
+          }}
+        >
+          {safeName[0]}
+        </Avatar>
+
         <Box sx={{ minWidth: 0 }}>
-          <Typography component="div" sx={{ fontSize: 14, fontWeight: 600 }}>
+          <Typography
+            component={profilePath ? RouterLink : "div"}
+            to={profilePath}
+            sx={{
+              fontSize: 14,
+              fontWeight: 600,
+              color: "inherit",
+              textDecoration: "none",
+              "&:hover": profilePath
+                ? { color: "#4B6382", textDecoration: "underline" }
+                : {},
+            }}
+          >
             {safeName}
-            {owner && <Chip size="small" label="مالک" sx={{ bgcolor: "#E3C39D", color: NAVY, ml: 1, height: 20 }} />}
+            {owner && (
+              <Chip
+                size="small"
+                label="مالک"
+                sx={{
+                  bgcolor: "#E3C39D",
+                  color: NAVY,
+                  ml: 1,
+                  height: 20,
+                }}
+              />
+            )}
           </Typography>
-          {headline && <Typography variant="caption" color="text.secondary">{headline}</Typography>}
+
+          {headline && (
+            <Typography variant="caption" color="text.secondary">
+              {headline}
+            </Typography>
+          )}
         </Box>
       </Stack>
+
       {canRemove && (
         <Button
           size="small"
           color="error"
           variant="text"
           onClick={onRemove}
-          sx={{ minWidth: "auto", px: 1, fontWeight: 600, flexShrink: 0 }}
+          sx={{
+            minWidth: "auto",
+            px: 1,
+            fontWeight: 600,
+            flexShrink: 0,
+          }}
         >
           حذف عضو
         </Button>
@@ -136,6 +202,7 @@ function Member({ name, headline, owner, canRemove, onRemove }) {
     </Stack>
   );
 }
+
 
 function ProjectDetailsView({ projectId }) {
   const { isAuthenticated } = useAuth();
@@ -333,15 +400,30 @@ function ProjectDetailsView({ projectId }) {
           <Card variant="outlined" sx={{ ...panel, order: { xs: 3, md: 0 } }}>
             <Typography variant="h6" component="h2" sx={{ fontWeight: 700, mb: 1.5 }}>تیم</Typography>
             <Stack spacing={1.5}>
-              <Member name={owner.name} headline={owner.headline} owner />
+              <Member
+                name={owner.name}
+                headline={owner.headline}
+                owner
+                publicId={owner.public_id}
+                avatarUrl={owner.avatarUrl}
+              />
               {owner.bio && <Typography variant="body2" sx={{ color: "text.secondary", pl: 6.5, mt: -0.5 }}>{owner.bio}</Typography>}
               {shown.map((m) => (
                 <Member
                   key={m.id}
                   name={m.name}
                   headline={m.headline}
+                  publicId={m.public_id}
+                  avatarUrl={m.avatarUrl}
                   canRemove={relation === "owner" && Boolean(m.public_id)}
-                  onRemove={() => { setMemberError(""); setRemoveTarget({ public_id: m.public_id, name: m.name, isSelf: false }); }}
+                  onRemove={() => {
+                    setMemberError("");
+                    setRemoveTarget({
+                      public_id: m.public_id,
+                      name: m.name,
+                      isSelf: false
+                    });
+                  }}
                 />
               ))}
               {members.length > MEMBERS_SHOWN && (
