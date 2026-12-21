@@ -98,18 +98,80 @@ export async function sendMessage(conversationId, content) {
   });
   const msgs = [...getLocalMessages(conversationId), res];
   setLocalMessages(conversationId, msgs);
+  const currentList = getLocalConversations();
+  const exists = currentList.some((c) => String(c.id) === String(conversationId));
+  if (exists) {
+    const list = currentList.map((c) =>
+      String(c.id) === String(conversationId)
+        ? {
+            ...c,
+            last_message: {
+              id: res.id,
+              content: res.content || clean,
+              created_at: res.created_at,
+              is_read: true,
+            },
+            updated_at: res.created_at,
+          }
+        : c
+    );
+    setLocalConversations(list);
+  } else {
+    try {
+      await fetchConversations();
+    } catch {
+      /* ignore */
+    }
+  }
+  return res;
+}
+
+export async function deleteMessage(conversationId, messageId, scope = "me") {
+  const res = await request(
+    `/api/chat/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/?scope=${encodeURIComponent(scope)}`,
+    { method: "DELETE" }
+  );
+  const msgs = getLocalMessages(conversationId).filter((m) => String(m.id) !== String(messageId));
+  setLocalMessages(conversationId, msgs);
+  try {
+    await fetchConversations();
+  } catch {
+    /* ignore */
+  }
+  return res;
+}
+
+export async function deleteConversation(conversationId, scope = "me") {
+  const res = await request(
+    `/api/chat/conversations/${encodeURIComponent(conversationId)}/?scope=${encodeURIComponent(scope)}`,
+    { method: "DELETE" }
+  );
+  const list = getLocalConversations().filter((c) => String(c.id) !== String(conversationId));
+  setLocalConversations(list);
+  setLocalMessages(conversationId, []);
+  return res;
+}
+
+export async function blockUser(userId) {
+  const res = await request(`/api/chat/users/${encodeURIComponent(userId)}/block/`, {
+    method: "POST",
+  });
   const list = getLocalConversations().map((c) =>
-    String(c.id) === String(conversationId)
-      ? {
-          ...c,
-          last_message: {
-            id: res.id,
-            content: res.content || clean,
-            created_at: res.created_at,
-            is_read: true,
-          },
-          updated_at: res.created_at,
-        }
+    String(c.other_participant?.id) === String(userId)
+      ? { ...c, is_blocked_by_me: true }
+      : c
+  );
+  setLocalConversations(list);
+  return res;
+}
+
+export async function unblockUser(userId) {
+  const res = await request(`/api/chat/users/${encodeURIComponent(userId)}/block/`, {
+    method: "DELETE",
+  });
+  const list = getLocalConversations().map((c) =>
+    String(c.other_participant?.id) === String(userId)
+      ? { ...c, is_blocked_by_me: false }
       : c
   );
   setLocalConversations(list);
@@ -163,8 +225,6 @@ async function startConversation(recipientId, projectId, recipientInfo, projectI
     body,
   });
   if (res && res.id) {
-    const next = [res, ...current.filter((c) => String(c.id) !== String(res.id))];
-    setLocalConversations(next);
     return res;
   }
   return null;
