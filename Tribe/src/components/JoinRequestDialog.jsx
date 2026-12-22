@@ -1,3 +1,4 @@
+import { ProjectImage } from "./ProjectImage";
 import { useState } from "react";
 import { Link as RouterLink } from "react-router";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from "@mui/material";
@@ -44,6 +45,7 @@ function JoinRequestDialog({ project, open, onClose, onSent }) {
     <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
       <DialogTitle sx={{ fontWeight: 700 }}>پیوستن به {project.title}</DialogTitle>
       <DialogContent>
+        <ProjectImage project={project} src={project.image} title={project.title} sx={{ height: 140, mb: 2 }} />
         <DialogContentText sx={{ mb: 1 }}>مالک پروژه درخواست شما را بررسی می‌کند.</DialogContentText>
         {error && (
           <Alert
