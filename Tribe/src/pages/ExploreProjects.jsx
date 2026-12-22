@@ -1,3 +1,4 @@
+import ProjectViewSwitch from "../components/ProjectViewSwitch";
 
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -34,6 +35,7 @@ const STATUS_OPTIONS = [
 // Filters live in the URL (?search=&skill=&status=)
 // so the back button and shared links work.
 export default function ExploreProjects() {
+  const [viewMode, setViewMode] = useState("grid");
   const [params, setParams] = useSearchParams();
 
   const urlSearch = params.get('search') || '';
@@ -290,7 +292,7 @@ export default function ExploreProjects() {
         </Alert>
       )}
 
-      <Box sx={{ mb: 2, minHeight: 24 }}>
+      <Box sx={{ mb: 2, minHeight: 24, display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
         {!loading && !error && (
           <Typography color="text.secondary">
             {fa(projects.length)} پروژه برای کشف
@@ -302,6 +304,7 @@ export default function ExploreProjects() {
             در حال بارگذاری پروژه‌ها...
           </Typography>
         )}
+        <ProjectViewSwitch value={viewMode} onChange={setViewMode} />
       </Box>
 
       {!loading && !error && projects.length === 0 && (
@@ -310,10 +313,10 @@ export default function ExploreProjects() {
         </Alert>
       )}
 
-      <Box
+      <Box className={viewMode === "list" ? "td-view1" : viewMode === "compact" ? "td-view2" : undefined}
         sx={{
           display: 'grid',
-          gridTemplateColumns: {
+          gridTemplateColumns: viewMode !== "grid" ? "minmax(0,1fr)" : {
             xs: '1fr',
             sm: 'repeat(2, 1fr)',
             md: 'repeat(3, 1fr)',
