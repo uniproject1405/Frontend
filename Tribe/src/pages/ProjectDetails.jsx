@@ -1,3 +1,5 @@
+import ProjectOverview from "../components/ProjectOverview";
+import { ProjectImage } from "../components/ProjectImage";
 import { useEffect, useState } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useParams } from "react-router";
 import {
@@ -12,12 +14,15 @@ import { useAuth } from "../hooks/useAuth.js";
 import { getProjectDetails, removeProjectMember } from "../services/membershipService";
 import JoinRequestDialog from "../components/JoinRequestDialog";
 import PageBackNav from "../components/PageBackNav";
-import { CapacityMeter, CreatorRow, SkillChips, StatusChip } from "../components/projectParts";
+import { CapacityMeter, SkillChips } from "../components/projectParts";
 import { fa } from "../utils/fa";
 
 const NAVY = "#071739";
 const MEMBERS_SHOWN = 5;
-const panel = { borderRadius: 3, p: { xs: 2.5, sm: 3 } };
+const panel = {
+  borderRadius: "20px", borderColor: "#dee5ee", p: { xs: 2.25, sm: 3 },
+  color: NAVY, boxShadow: "0 4px 16px #07173904", overflowWrap: "anywhere",
+};
 
 function JoinArea({ details, relation, signedIn, onJoin, onLeave, detailsTrail }) {
   const { project, owner, spotsLeft, meProfilePublicId } = details;
@@ -307,6 +312,7 @@ function ProjectDetailsView({ projectId }) {
           {removeTarget?.isSelf ? "خروج از تیم پروژه" : "حذف عضو از پروژه"}
         </DialogTitle>
         <DialogContent>
+          <ProjectImage project={project} src={project.image} title={project.title} sx={{ height: 120, mb: 2 }} />
           {memberError && <Alert severity="error" sx={{ mb: 2 }}>{memberError}</Alert>}
           <DialogContentText>
             {removeTarget?.isSelf
@@ -324,22 +330,16 @@ function ProjectDetailsView({ projectId }) {
 
       {back}
 
-      <Card variant="outlined" sx={{ ...panel, mb: 3 }}>
-        <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-          <CreatorRow creator={{ name: owner.name, role: "ایجادکننده‌ی پروژه" }} />
-          <StatusChip status={project.status} full={spotsLeft === 0} />
-        </Stack>
-        <Typography variant="h4" component="h1" dir="auto" sx={{ fontWeight: 800, color: NAVY, wordBreak: "break-word", lineHeight: 1.5 }}>
-          {project.title}
-        </Typography>
-        {project.goal && <Typography dir="auto" color="text.secondary" sx={{ mt: 1 }}>{project.goal}</Typography>}
-      </Card>
+      <ProjectOverview project={project} owner={owner} spotsLeft={spotsLeft} />
 
       <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0,1fr)", md: "minmax(0,1fr) 340px" }, alignItems: "start" }}>
         <Stack spacing={3} sx={{ order: { xs: 2, md: 1 }, minWidth: 0 }}>
           <Card variant="outlined" sx={panel}>
-            <Typography variant="h6" component="h2" sx={{ fontWeight: 700, mb: 1 }}>درباره پروژه</Typography>
-            <Typography dir="auto" sx={{ whiteSpace: "pre-line", wordBreak: "break-word", lineHeight: 1.9, mb: 2 }}>{project.description}</Typography>
+            {project.description && <>
+            <Typography variant="h6" component="h2" sx={{ fontWeight: 800, mb: 1 }}>درباره پروژه</Typography>
+            <Typography dir="auto" sx={{ whiteSpace: "pre-line", wordBreak: "break-word", color: "#465a74", lineHeight: 2.1 }}>{project.description}</Typography>
+            </>}
+            {project.requiredSkills.length > 0 && <Typography component="h2" sx={{ fontWeight: 700, mb: 1.5, ...(project.description && { mt: 2.5, pt: 2.5, borderTop: "1px solid #e8edf4" }) }}>مهارت‌های موردنیاز</Typography>}
             <SkillChips skills={project.requiredSkills} />
           </Card>
           {(project.commitment || project.lookingFor?.length > 0 || project.milestones?.length > 0) && (
@@ -374,6 +374,7 @@ function ProjectDetailsView({ projectId }) {
 
         <Box sx={{ display: { xs: "contents", md: "flex" }, flexDirection: "column", gap: 3, order: { md: 2 }, minWidth: 0, position: { md: "sticky" }, top: { md: 24 } }}>
           <Card variant="outlined" sx={{ ...panel, order: { xs: 1, md: 0 } }}>
+            <Typography component="h2" sx={{ fontWeight: 800, fontSize: 18, mb: 2 }}>ظرفیت تیم</Typography>
             <CapacityMeter accepted={Math.max(project.accepted_count ?? 0, members.length)} capacity={project.capacity} sx={{ mb: 2.5 }} />
             <JoinArea
               details={details}
@@ -398,7 +399,7 @@ function ProjectDetailsView({ projectId }) {
           </Card>
 
           <Card variant="outlined" sx={{ ...panel, order: { xs: 3, md: 0 } }}>
-            <Typography variant="h6" component="h2" sx={{ fontWeight: 700, mb: 1.5 }}>تیم</Typography>
+            <Typography variant="h6" component="h2" sx={{ fontWeight: 700, mb: 1.5 }}>اعضای تیم</Typography>
             <Stack spacing={1.5}>
               <Member
                 name={owner.name}

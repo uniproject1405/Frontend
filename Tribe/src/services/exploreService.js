@@ -98,6 +98,8 @@ function toProject(project) {
   return {
     id: project.public_id || project.id,
     title: project.title || '',
+    image: project.avatar || null,
+    cover_id: project.cover_id ?? null,
     goal: project.goal || '',
     description:
       project.description ||

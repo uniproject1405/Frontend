@@ -1,4 +1,5 @@
 
+import { ProjectImage } from "./ProjectImage";
 import {
   Alert,
   Box,
@@ -61,6 +62,7 @@ function CloseProjectDialog({
       </DialogTitle>
 
       <DialogContent>
+        {project && <ProjectImage project={project} src={project.image} title={project.title} sx={{ height: 120, mb: 2 }} />}
         <Typography color="text.secondary">
           آیا مطمئن هستید که می‌خواهید پروژه
           {project?.title ? ` «${project.title}»` : " این پروژه"} را ببندید؟

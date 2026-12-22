@@ -31,6 +31,9 @@ function toFriendlyProjectError(error, fallback, { profileOnForbidden = false } 
     if (error.status === 401) {
       return new Error("برای انجام این کار ابتدا وارد حساب کاربری شوید.");
     }
+    if (error.data?.avatar) {
+      return new Error("تصویر معتبر JPG، PNG یا WebP با حداکثر حجم ۵ مگابایت و ابعاد مجاز انتخاب کنید.");
+    }
     const raw = extractFirstError(error.data);
     const lower = raw.toLowerCase();
     if (error.status === 403) {
@@ -79,6 +82,8 @@ function normalizeProject(p) {
   return {
     id: p?.public_id || p?.id,
     title: p?.title || "",
+    image: p?.avatar || null,
+    cover_id: p?.cover_id ?? null,
     goal: p?.goal || "",
     description: p?.description || "",
     requiredSkills,
@@ -104,6 +109,7 @@ function normalizeRequest(r) {
     id: r?.public_id || r?.id,
     projectId: r?.project,
     projectTitle: r?.project_title || "",
+    projectImage: r?.project_image || null,
     status: r?.status || "pending",
     message: r?.message || "",
     responseMessage: r?.response_message || "",
@@ -132,6 +138,27 @@ function toProjectPayload(data) {
           .split(/[,،]/)
           .map((s) => s.trim())
           .filter(Boolean);
+  }
+  // undefined preserves the current selection. null restores automatic mode.
+  if (data.image === null) {
+    payload.avatar = null;
+    payload.cover_id = null;
+  } else if (Number.isInteger(data.image)) {
+    payload.avatar = null;
+    payload.cover_id = data.image;
+  }
+  if (data.image instanceof File) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(payload)) {
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => form.append(`${key}[${index}]`, item));
+      } else {
+        form.append(key, value);
+      }
+    }
+    form.append("cover_id", "");
+    form.append("avatar", data.image);
+    return form;
   }
   return payload;
 }

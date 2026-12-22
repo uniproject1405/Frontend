@@ -1,3 +1,4 @@
+import { ProjectImage } from "../ProjectImage";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -276,6 +277,7 @@ export default function MyRequestsPanel({
       <Dialog open={Boolean(toWithdraw)} onClose={() => setToWithdraw(null)}>
         <DialogTitle>درخواست پس گرفته شود؟</DialogTitle>
         <DialogContent>
+          <ProjectImage project={toWithdraw?.project} src={toWithdraw?.project?.image} title={toWithdraw?.project?.title} sx={{ height: 110, mb: 2 }} />
           <DialogContentText>
             مالک پروژه دیگر درخواست شما برای پیوستن به{" "}
             {toWithdraw?.project?.title} را نخواهد دید.

@@ -58,6 +58,8 @@ async function fetchBackendNotificationItems(force = false) {
         const incoming = asList(incomingRaw).map((r) => ({
           id: `in-${r.public_id}`,
           type: "request_received",
+          projectImage: r.project_image || null, project: { cover_id: r.project_cover_id, project_type: r.project_type },
+          projectTitle: r.project_title,
           title: `${r.applicant_username ? `@${r.applicant_username}` : "یک کاربر"} می‌خواهد به «${r.project_title || "پروژه"}» بپیوندد`,
           body: r.message || "برای بررسی درخواست کلیک کنید.",
           link: `/my-projects/${encodeURIComponent(r.project)}/requests`,
@@ -68,6 +70,8 @@ async function fetchBackendNotificationItems(force = false) {
           .map((r) => ({
             id: `out-${r.public_id}-${r.status}`,
             type: r.status === "accepted" ? "request_accepted" : "request_rejected",
+            projectImage: r.project_image || null, project: { cover_id: r.project_cover_id, project_type: r.project_type },
+            projectTitle: r.project_title,
             title:
               r.status === "accepted"
                 ? `درخواست شما برای «${r.project_title || "پروژه"}» پذیرفته شد`

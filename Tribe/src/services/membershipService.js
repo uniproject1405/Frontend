@@ -21,6 +21,8 @@ function normalizeBackendProject(data) {
   return {
     id: data?.public_id || data?.id,
     title: data?.title || "",
+    image: data?.avatar || null,
+    cover_id: data?.cover_id ?? null,
     goal: data?.goal || "",
     description: data?.description || "",
     requiredSkills,
@@ -258,7 +260,7 @@ export async function getMyRequests() {
           responseMessage: r.response_message || "",
           createdAt: r.created_at,
         },
-        project: proj || { id: r.project, title: r.project_title || "پروژه" },
+        project: proj || { id: r.project, title: r.project_title || "پروژه", image: r.project_image || null, cover_id: r.project_cover_id, type: r.project_type },
         owner: proj ? ownerFromCreator(proj.creator) : { name: "مالک پروژه" },
       };
     })
@@ -326,7 +328,7 @@ function useBackendMyStats() {
       const created = myProjects.filter((p) => p.role === "creator").length;
       const joined = myProjects.filter((p) => p.role === "member").length;
       const byProject = (statsData.projects_to_review || []).map((item) => ({
-        project: { id: item.project_public_id, title: item.project_title },
+        project: { id: item.project_public_id, title: item.project_title, cover_id: item.project_cover_id ?? myProjects.find(p => p.public_id === item.project_public_id)?.cover_id, image: item.project_image || myProjects.find(p => p.public_id === item.project_public_id)?.avatar || null },
         count: item.pending_count || 0,
       }));
       setStats({

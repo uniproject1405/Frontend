@@ -1,4 +1,5 @@
 
+import { ProjectImage } from "../components/ProjectImage";
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -258,6 +259,7 @@ export default function ProjectRequests() {
       <Dialog open={Boolean(removeTarget)} onClose={() => !removing && setRemoveTarget(null)} maxWidth="xs" fullWidth>
         <DialogTitle>حذف عضو از تیم</DialogTitle>
         <DialogContent>
+          <ProjectImage project={project} src={project?.image} title={project?.title} sx={{ height: 110, mb: 2 }} />
           <DialogContentText>
             آیا مطمئن هستید که می‌خواهید «{removeTarget?.name || 'این عضو'}» را از تیم پروژه حذف کنید؟ در صورت آزاد شدن ظرفیت، پروژه دوباره باز می‌شود.
           </DialogContentText>
@@ -292,9 +294,10 @@ export default function ProjectRequests() {
           بررسی درخواست‌های عضویت
         </Typography>
 
-        <Typography color="text.secondary">
-          {project?.title || 'درخواست‌های عضویت پروژه'}
-        </Typography>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 1 }}>
+          {project && <ProjectImage project={project} src={project.image} title={project.title} sx={{ width: {xs: 88, sm: 136}, height: {xs: 64, sm: 90} }} />}
+          <Typography sx={{fontWeight: 700, color: NAVY, overflowWrap: "anywhere"}}>{project?.title || 'درخواست‌های عضویت پروژه'}</Typography>
+        </Stack>
 
         <Typography
           variant="body2"
