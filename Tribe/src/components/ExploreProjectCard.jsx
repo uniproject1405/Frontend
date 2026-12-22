@@ -79,17 +79,12 @@ export default function ExploreProjectCard({ project, note, originTrail }) {
           p: 2.5,
         }}
       >
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            mb: 2,
-          }}
-        >
+        <Stack spacing={1} sx={{ mb: 2 }}>
           <CreatorRow creator={creator} />
-          <StatusChip status={status} full={available === 0} />
+
+          <Box>
+            <StatusChip status={status} full={available === 0} />
+          </Box>
         </Stack>
 
         {typeInfo && (
