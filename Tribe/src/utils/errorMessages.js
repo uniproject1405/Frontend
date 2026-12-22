@@ -8,7 +8,7 @@ export function getErrorMessage(error, mode = "login") {
     return "سرور در دسترس نیست. کمی بعد دوباره امتحان کنید.";
   }
   if (mode === "login" && (error.status === 401 || error.status === 400)) {
-    return "ایمیل یا رمز عبور درست نیست. دوباره امتحان کنید.";
+    return "ایمیل، نام کاربری یا رمز عبور درست نیست. دوباره امتحان کنید.";
   }
   if (mode === "register" && error.status === 400) {
     // بک‌اند خطای هر فیلد را با نام همان فیلد برمی‌گرداند: { email: [...], password: [...] }

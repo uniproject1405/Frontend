@@ -45,9 +45,9 @@ export function AuthProvider({ children }) {
 
   // ورود کاربر
   const login = useCallback(
-    async (email, password, remember = true) => {
+    async (identifier, password, remember = true) => {
       const session = await authService.login({
-        email,
+        identifier,
         password,
       });
 

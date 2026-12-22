@@ -312,6 +312,12 @@
 
 .auth-form-box .auth-eye { color: var(--text-muted) !important; margin-left: .15em !important; font-size: 1em !important; }
 .auth-form-box .auth-eye svg { font-size: 1.35em; }
+/* Use the application's toggle instead of Edge's native password reveal. */
+.auth-password-field input::-ms-reveal { display: none; }
+.auth-password-field input::-ms-clear { display: none; }
+.auth-password-field .MuiInputAdornment-root { flex-shrink: 0; }
+.auth-password-field .auth-eye { flex-shrink: 0; }
+.auth-password-field .auth-eye:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
 /* ---------- قوانین ---------- */
 .auth-form-box .auth-check { margin: 0 !important; direction: rtl; align-items: center; }
