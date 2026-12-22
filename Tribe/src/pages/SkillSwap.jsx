@@ -48,6 +48,7 @@ import {
   updateSkillSwapEntry,
 } from "../services/skillSwapService";
 import { fa } from "../utils/fa";
+import { BASE_URL } from "../services/apiClient";
 
 const NAVY = "#071739";
 const BLUE = "#4B6382";
@@ -61,6 +62,16 @@ const TYPE_OPTIONS = [
 ];
 
 const EMPTY_FORM = { skill_name: "", title: "", description: "", is_active: true };
+
+function getAvatarUrl(avatar) {
+  if (!avatar) return undefined;
+
+  if (avatar.startsWith("http://") || avatar.startsWith("https://")) {
+    return avatar;
+  }
+
+  return `${BASE_URL}${avatar.startsWith("/") ? "" : "/"}${avatar}`;
+}
 
 function PersonCard({ person, onOpen }) {
   const name = person.name || `@${person.username}`;
@@ -84,21 +95,46 @@ function PersonCard({ person, onOpen }) {
     >
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
         <Avatar
-          src={person.avatar || undefined}
-          sx={{ width: 46, height: 46, bgcolor: isMentor ? BEIGE : "#CDD5DB", color: NAVY, fontWeight: 700 }}
+          component={person.public_id ? RouterLink : "div"}
+          to={person.public_id ? `/users/${person.public_id}/profile` : undefined}
+          src={getAvatarUrl(person.avatar)}
+          sx={{
+            width: 46,
+            height: 46,
+            bgcolor: isMentor ? BEIGE : "#CDD5DB",
+            color: NAVY,
+            fontWeight: 700,
+            cursor: person.public_id ? "pointer" : "default",
+            textDecoration: "none",
+          }}
         >
           {(name || "ک").trim()[0]}
         </Avatar>
+
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography dir="auto" sx={{ fontWeight: 700, color: NAVY, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <Typography
+            component={person.public_id ? RouterLink : "span"}
+            to={person.public_id ? `/users/${person.public_id}/profile` : undefined}
+            dir="auto"
+            sx={{
+              fontWeight: 700,
+              color: NAVY,
+              textDecoration: "none",
+              cursor: person.public_id ? "pointer" : "default",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              "&:hover": { textDecoration: person.public_id ? "underline" : "none" },
+            }}
+          >
             {name}
           </Typography>
+
           <Typography dir="auto" variant="body2" color="text.secondary" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {person.job_title || `@${person.username}`}
           </Typography>
         </Box>
-      </Stack>
-
+</Stack>
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
         {isMentor && <Chip size="small" label="منتور" sx={{ bgcolor: "#F0E7DC", color: NAVY, fontWeight: 600 }} />}
         {isSeeker && <Chip size="small" label="جویای یادگیری" sx={{ bgcolor: "#E8EEF3", color: BLUE, fontWeight: 600 }} />}
