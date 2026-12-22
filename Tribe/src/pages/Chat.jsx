@@ -8,8 +8,16 @@ import {
   Button,
   Card,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
   IconButton,
   InputAdornment,
+  Menu,
+  MenuItem,
+  Popover,
   Stack,
   TextField,
   Typography,
@@ -23,12 +31,20 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import DoneIcon from "@mui/icons-material/Done";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import BlockIcon from "@mui/icons-material/Block";
+import SentimentSatisfiedAltIcon from "@mui/icons-material/SentimentSatisfiedAlt";
 
 import {
   useChatList,
   fetchConversations,
   fetchMessages,
   sendMessage,
+  deleteMessage,
+  deleteConversation,
+  blockUser,
+  unblockUser,
   startOrGetConversation,
   formatChatTime,
 } from "../services/chatService";
@@ -48,6 +64,18 @@ const BORDER = "#CDD5DB";
 
 const POLL_MS = 5000;
 
+const EMOJIS = [
+  "😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂",
+  "🙂", "😉", "😊", "😇", "🥰", "😍", "🤩", "😘",
+  "😋", "😜", "🤪", "🤔", "🤗", "🤭", "🤫", "🤐",
+  "😐", "😑", "😶", "😏", "😒", "🙄", "😬", "😴",
+  "😔", "😕", "🙁", "😮", "😲", "😳", "🥺", "😢",
+  "😭", "😤", "😠", "😡", "😎", "🤓", "🧐", "🥳",
+  "👍", "👎", "👌", "✌️", "🤞", "🙏", "👏", "🙌",
+  "🤝", "💪", "❤️", "🧡", "💛", "💚", "💙", "💜",
+  "🔥", "✨", "🎉", "🎊", "✅", "❌", "⭐", "💯",
+];
+
 export default function Chat() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -58,6 +86,7 @@ export default function Chat() {
   const { user } = useAuth();
   const myProfile = useHeaderIdentity(user);
   const [selectedConvId, setSelectedConvId] = useState(null);
+  const [tempConversation, setTempConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -65,7 +94,14 @@ export default function Chat() {
   const [chatError, setChatError] = useState("");
   const [showMobileList, setShowMobileList] = useState(true);
 
+  const [headerMenuAnchor, setHeaderMenuAnchor] = useState(null);
+  const [msgMenuAnchor, setMsgMenuAnchor] = useState(null);
+  const [selectedMsg, setSelectedMsg] = useState(null);
+  const [emojiAnchor, setEmojiAnchor] = useState(null);
+  const [confirmDeleteChat, setConfirmDeleteChat] = useState(null);
+
   const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
 
   const targetUserId = searchParams.get("user");
   const targetUserName = searchParams.get("userName");
@@ -75,14 +111,12 @@ export default function Chat() {
   const activeConvId =
     selectedConvId ?? (!isMobile && conversations.length > 0 ? conversations[0].id : null);
 
-  // Initial load of conversations
   useEffect(() => {
     fetchConversations().catch((err) => {
       setChatError(err?.message || "دریافت گفت‌وگوها ممکن نشد.");
     });
   }, []);
 
-  // Handle URL query parameters (?user=...&project=...)
   useEffect(() => {
     if (!targetUserId) return;
     let cancelled = false;
@@ -107,6 +141,7 @@ export default function Chat() {
       .then((conv) => {
         if (!cancelled && conv) {
           setChatError("");
+          setTempConversation(conv);
           setSelectedConvId(conv.id);
           setShowMobileList(false);
         }
@@ -121,7 +156,6 @@ export default function Chat() {
     };
   }, [targetUserId, targetProjectId, targetUserName, targetProjectTitle]);
 
-  // Load messages when active conversation changes
   useEffect(() => {
     if (!activeConvId) return;
     let cancelled = false;
@@ -143,7 +177,6 @@ export default function Chat() {
     };
   }, [activeConvId]);
 
-  // Lightweight REST polling (no WebSockets) when talking to real Backend
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "hidden") return;
@@ -157,11 +190,8 @@ export default function Chat() {
     return () => window.clearInterval(timer);
   }, [activeConvId]);
 
-  // Newest message stays in view: jump straight to it when a chat opens,
-  // glide only when a new message arrives in the chat already open.
   const lastScrolledConv = useRef(null);
   useEffect(() => {
-    // Scroll only the message list, never the whole page.
     const list = messagesEndRef.current?.parentElement;
     if (!list || !messages.length) return;
     const opened = lastScrolledConv.current !== activeConvId;
@@ -169,21 +199,27 @@ export default function Chat() {
     list.scrollTo({ top: list.scrollHeight, behavior: opened ? "auto" : "smooth" });
   }, [messages, activeConvId]);
 
-  const activeConversation = conversations.find((c) => String(c.id) === String(activeConvId));
+  const activeConversation =
+    conversations.find((c) => String(c.id) === String(activeConvId)) ||
+    (tempConversation && String(tempConversation.id) === String(activeConvId) ? tempConversation : null);
 
-  const filteredConversations = conversations.filter((c) => {
-    if (!searchQuery.trim()) return true;
-    const name = c.other_participant?.display_name || c.other_participant?.username || "";
-    const projectTitle = c.project?.title || "";
-    const query = searchQuery.toLowerCase();
-    return name.toLowerCase().includes(query) || projectTitle.toLowerCase().includes(query);
-  })
-    // Most recent conversation first, like any messaging app.
+  const isBlockedByMe = Boolean(activeConversation?.is_blocked_by_me);
+  const hasBlockedMe = Boolean(activeConversation?.has_blocked_me);
+  const isChatBlocked = isBlockedByMe || hasBlockedMe;
+
+  const filteredConversations = conversations
+    .filter((c) => {
+      if (!searchQuery.trim()) return true;
+      const name = c.other_participant?.display_name || c.other_participant?.username || "";
+      const projectTitle = c.project?.title || "";
+      const query = searchQuery.toLowerCase();
+      return name.toLowerCase().includes(query) || projectTitle.toLowerCase().includes(query);
+    })
     .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
 
   const handleSend = async (e) => {
     e?.preventDefault();
-    if (!inputText.trim() || !activeConvId) return;
+    if (!inputText.trim() || !activeConvId || isChatBlocked) return;
 
     const text = inputText;
     setInputText("");
@@ -193,6 +229,7 @@ export default function Chat() {
       const newMsg = await sendMessage(activeConvId, text);
       if (newMsg) {
         setMessages((prev) => [...prev, newMsg]);
+        setTempConversation(null);
       }
     } catch (err) {
       setInputText(text);
@@ -208,7 +245,6 @@ export default function Chat() {
   };
 
   const handleSelectConv = (id) => {
-    // Re-clicking the open chat must not show "loading" (the load effect would not run again).
     if (String(id) !== String(activeConvId)) {
       setSelectedConvId(id);
       setLoadingMessages(true);
@@ -218,9 +254,81 @@ export default function Chat() {
     }
   };
 
+  const handleInsertEmoji = (emoji) => {
+    const el = inputRef.current;
+    if (el && typeof el.selectionStart === "number") {
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const next = inputText.slice(0, start) + emoji + inputText.slice(end);
+      setInputText(next);
+      window.requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(start + emoji.length, start + emoji.length);
+      });
+    } else {
+      setInputText((prev) => prev + emoji);
+    }
+  };
+
+  const handleDeleteMessage = async (scope) => {
+    if (!selectedMsg || !activeConvId) return;
+    const msgId = selectedMsg.id;
+    setMsgMenuAnchor(null);
+    setSelectedMsg(null);
+    setChatError("");
+
+    try {
+      await deleteMessage(activeConvId, msgId, scope);
+      setMessages((prev) => prev.filter((m) => String(m.id) !== String(msgId)));
+    } catch (err) {
+      setChatError(err?.message || "حذف پیام انجام نشد.");
+    }
+  };
+
+  const handleDeleteConversation = async () => {
+    if (!activeConvId || !confirmDeleteChat) return;
+    const scope = confirmDeleteChat;
+    const idToDelete = activeConvId;
+    setConfirmDeleteChat(null);
+    setHeaderMenuAnchor(null);
+    setChatError("");
+
+    try {
+      await deleteConversation(idToDelete, scope);
+      setMessages([]);
+      setSelectedConvId(null);
+      setTempConversation(null);
+      if (isMobile) setShowMobileList(true);
+    } catch (err) {
+      setChatError(err?.message || "حذف گفت‌وگو انجام نشد.");
+    }
+  };
+
+  const handleToggleBlock = async () => {
+    const otherId = activeConversation?.other_participant?.id;
+    if (!otherId) return;
+    setHeaderMenuAnchor(null);
+    setChatError("");
+
+    try {
+      if (isBlockedByMe) {
+        await unblockUser(otherId);
+        if (tempConversation && String(tempConversation.id) === String(activeConvId)) {
+          setTempConversation((prev) => (prev ? { ...prev, is_blocked_by_me: false } : null));
+        }
+      } else {
+        await blockUser(otherId);
+        if (tempConversation && String(tempConversation.id) === String(activeConvId)) {
+          setTempConversation((prev) => (prev ? { ...prev, is_blocked_by_me: true } : null));
+        }
+      }
+    } catch (err) {
+      setChatError(err?.message || "تغییر وضعیت مسدودیت انجام نشد.");
+    }
+  };
+
   return (
     <Box sx={{ width: "100%", pb: { xs: 0, md: 0.5 } }}>
-      {/* Slim Header */}
       <Stack
         direction="row"
         sx={{
@@ -240,7 +348,6 @@ export default function Chat() {
             ارتباط مستقیم و تبادل نظر با اعضای تیم و مدیران پروژه‌ها
           </Typography>
         </Stack>
-        {/* Own pill: a "·" before Persian digits reads like the digit zero (۰). */}
         {totalUnread > 0 && (
           <Chip
             size="small"
@@ -256,10 +363,8 @@ export default function Chat() {
         </Alert>
       )}
 
-      {/* Main Chat Card */}
       <Card
         sx={{
-          // Fill nearly full viewport cleanly without leaving empty margins before footer.
           height: { xs: !showMobileList ? "calc(100dvh - 102px)" : "calc(100dvh - 164px)", md: "calc(100dvh - 148px)" },
           minHeight: { xs: 380, md: 640 },
           maxHeight: { md: 860 },
@@ -271,7 +376,6 @@ export default function Chat() {
           bgcolor: "#fff",
         }}
       >
-        {/* Conversations List Panel */}
         {(!isMobile || showMobileList) && (
           <Box
             sx={{
@@ -283,7 +387,6 @@ export default function Chat() {
               flexShrink: 0,
             }}
           >
-            {/* Search Input */}
             <Box sx={{ p: 2, borderBottom: `1px solid ${BORDER}` }}>
               <TextField
                 size="small"
@@ -310,7 +413,6 @@ export default function Chat() {
               />
             </Box>
 
-            {/* List */}
             <Box sx={{ flex: 1, overflowY: "auto" }}>
               {filteredConversations.length === 0 ? (
                 <Box sx={{ textAlign: "center", py: 6, px: 2 }}>
@@ -324,7 +426,7 @@ export default function Chat() {
                   const isSelected = String(conv.id) === String(activeConvId);
                   const name = conv.other_participant?.display_name || conv.other_participant?.username || "همکار";
                   const initial = name.trim()[0] || "ت";
-                  const lastMsg = conv.last_message?.content || "مکالمه آغاز نشده است";
+                  const lastMsg = conv.last_message?.content || "";
                   const time = formatChatTime(conv.last_message?.created_at || conv.updated_at);
                   const unread = conv.unread_count || 0;
 
@@ -403,12 +505,10 @@ export default function Chat() {
           </Box>
         )}
 
-        {/* Active Chat Conversation Area */}
         {(!isMobile || !showMobileList) && (
           <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", bgcolor: "#F5F8FA" }}>
             {activeConversation ? (
               <>
-                {/* Chat Header */}
                 <Box
                   sx={{
                     p: 2,
@@ -476,27 +576,35 @@ export default function Chat() {
                     </Box>
                   </Stack>
 
-                  {/* Project negotiation chip */}
-                  {activeConversation.project && (
-                    <Chip
-                      icon={<FolderOpenOutlinedIcon sx={{ fontSize: 16 }} />}
-                      label={`پروژه: ${activeConversation.project.title}`}
-                      onClick={() => navigate(`/projects/${activeConversation.project.id}`)}
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                    {activeConversation.project && (
+                      <Chip
+                        icon={<FolderOpenOutlinedIcon sx={{ fontSize: 16 }} />}
+                        label={`پروژه: ${activeConversation.project.title}`}
+                        onClick={() => navigate(`/projects/${activeConversation.project.id}`)}
+                        size="small"
+                        sx={{
+                          bgcolor: "rgba(227, 195, 157, 0.3)",
+                          color: "#786045",
+                          fontWeight: 600,
+                          fontSize: 12,
+                          maxWidth: "100%",
+                          cursor: "pointer",
+                          "&:hover": { bgcolor: "rgba(227, 195, 157, 0.5)" },
+                        }}
+                      />
+                    )}
+                    <IconButton
                       size="small"
-                      sx={{
-                        bgcolor: "rgba(227, 195, 157, 0.3)",
-                        color: "#786045",
-                        fontWeight: 600,
-                        fontSize: 12,
-                        maxWidth: "100%",
-                        cursor: "pointer",
-                        "&:hover": { bgcolor: "rgba(227, 195, 157, 0.5)" },
-                      }}
-                    />
-                  )}
+                      aria-label="گزینه‌های گفت‌وگو"
+                      onClick={(e) => setHeaderMenuAnchor(e.currentTarget)}
+                      sx={{ color: NAVY }}
+                    >
+                      <MoreVertIcon fontSize="small" />
+                    </IconButton>
+                  </Stack>
                 </Box>
 
-                {/* Messages Body */}
                 <Box
                   sx={{
                     flex: 1,
@@ -563,6 +671,27 @@ export default function Chat() {
                         <Box sx={{ width: 34, flexShrink: 0 }} />
                       );
 
+                      const msgMenuBtn = (
+                        <IconButton
+                          size="small"
+                          className="msg-menu-btn"
+                          aria-label="گزینه‌های پیام"
+                          onClick={(e) => {
+                            setMsgMenuAnchor(e.currentTarget);
+                            setSelectedMsg(msg);
+                          }}
+                          sx={{
+                            opacity: 0,
+                            transition: "opacity 0.15s ease",
+                            color: MUTED,
+                            p: 0.4,
+                            alignSelf: "center",
+                          }}
+                        >
+                          <MoreVertIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      );
+
                       return (
                         <Box
                           key={msg.id}
@@ -571,13 +700,14 @@ export default function Chat() {
                             display: "flex",
                             flexDirection: "row",
                             alignItems: "flex-end",
-                            // In RTL, flex-start aligns to RIGHT (sent), flex-end aligns to LEFT (received).
                             justifyContent: isMine ? "flex-start" : "flex-end",
                             gap: 1.25,
                             maxWidth: "100%",
+                            "&:hover .msg-menu-btn": { opacity: 1 },
                           }}
                         >
                           {isMine && avatarSlot}
+                          {!isMine && msgMenuBtn}
                           <Box
                             sx={{
                               position: "relative",
@@ -585,7 +715,6 @@ export default function Chat() {
                               maxWidth: { xs: "80%", sm: "70%", md: "60%" },
                               px: 2,
                               py: 1.1,
-                              // Logical radii stay consistent across RTL/LTR without plugin mirroring bugs.
                               borderStartStartRadius: isMine && !isFirstInGroup ? "8px" : "20px",
                               borderStartEndRadius: !isMine && !isFirstInGroup ? "8px" : "20px",
                               borderEndStartRadius: isMine ? (isLastInGroup ? "4px" : "8px") : "20px",
@@ -672,6 +801,7 @@ export default function Chat() {
                               </Typography>
                             </Stack>
                           </Box>
+                          {isMine && msgMenuBtn}
                           {!isMine && avatarSlot}
                         </Box>
                       );
@@ -680,57 +810,96 @@ export default function Chat() {
                   <div ref={messagesEndRef} />
                 </Box>
 
-                {/* Input Area */}
-                <Box
-                  component="form"
-                  onSubmit={handleSend}
-                  sx={{
-                    p: 2,
-                    bgcolor: "#FFFFFF",
-                    borderTop: `1px solid ${BORDER}`,
-                    display: "flex",
-                    gap: 1.5,
-                    alignItems: "flex-end",
-                  }}
-                >
-                  <TextField
-                    multiline
-                    maxRows={4}
-                    fullWidth
-                    size="small"
-                    placeholder="پیام بنویسید..."
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                    onKeyDown={handleKeyDown}
+                {isChatBlocked ? (
+                  <Box
                     sx={{
-                      bgcolor: "#F5F8FA",
-                      "& .MuiOutlinedInput-root": {
-                        borderRadius: 2,
-                        fontSize: 14.5,
-                        lineHeight: 1.5,
-                      },
-                    }}
-                  />
-
-                  <Button
-                    type="submit"
-                    variant="contained"
-                    aria-label="ارسال پیام"
-                    disabled={!inputText.trim()}
-                    sx={{
-                      bgcolor: NAVY,
-                      color: "#FFFFFF",
-                      height: 40,
-                      minWidth: 44,
-                      px: 2,
-                      borderRadius: 2,
-                      "&:hover": { bgcolor: NAVY_HOVER },
-                      "&.Mui-disabled": { bgcolor: "rgba(7, 23, 57, 0.2)", color: "#FFFFFF" },
+                      p: 2,
+                      bgcolor: "#FFFFFF",
+                      borderTop: `1px solid ${BORDER}`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 2,
+                      flexWrap: "wrap",
                     }}
                   >
-                    <SendOutlinedIcon sx={{ fontSize: 20, transform: "scaleX(-1)" }} />
-                  </Button>
-                </Box>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+                      {isBlockedByMe
+                        ? "شما این کاربر را مسدود کرده‌اید."
+                        : "امکان ارسال پیام به این کاربر وجود ندارد."}
+                    </Typography>
+                    {isBlockedByMe && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={handleToggleBlock}
+                        sx={{ borderRadius: 2, color: NAVY, borderColor: NAVY }}
+                      >
+                        رفع مسدودیت
+                      </Button>
+                    )}
+                  </Box>
+                ) : (
+                  <Box
+                    component="form"
+                    onSubmit={handleSend}
+                    sx={{
+                      p: 2,
+                      bgcolor: "#FFFFFF",
+                      borderTop: `1px solid ${BORDER}`,
+                      display: "flex",
+                      gap: 1,
+                      alignItems: "flex-end",
+                    }}
+                  >
+                    <IconButton
+                      aria-label="انتخاب ایموجی"
+                      onClick={(e) => setEmojiAnchor(e.currentTarget)}
+                      sx={{ color: MUTED, height: 40, width: 40 }}
+                    >
+                      <SentimentSatisfiedAltIcon />
+                    </IconButton>
+
+                    <TextField
+                      inputRef={inputRef}
+                      multiline
+                      maxRows={4}
+                      fullWidth
+                      size="small"
+                      placeholder="پیام بنویسید..."
+                      value={inputText}
+                      onChange={(e) => setInputText(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      sx={{
+                        bgcolor: "#F5F8FA",
+                        "& .MuiOutlinedInput-root": {
+                          borderRadius: 2,
+                          fontSize: 14.5,
+                          lineHeight: 1.5,
+                        },
+                      }}
+                    />
+
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      aria-label="ارسال پیام"
+                      disabled={!inputText.trim()}
+                      sx={{
+                        bgcolor: NAVY,
+                        color: "#FFFFFF",
+                        height: 40,
+                        minWidth: 44,
+                        px: 2,
+                        borderRadius: 2,
+                        "&:hover": { bgcolor: NAVY_HOVER },
+                        "&.Mui-disabled": { bgcolor: "rgba(7, 23, 57, 0.2)", color: "#FFFFFF" },
+                      }}
+                    >
+                      <SendOutlinedIcon sx={{ fontSize: 20, transform: "scaleX(-1)" }} />
+                    </Button>
+                  </Box>
+                )}
               </>
             ) : (
               <Box
@@ -756,6 +925,114 @@ export default function Chat() {
           </Box>
         )}
       </Card>
+
+      <Menu
+        anchorEl={headerMenuAnchor}
+        open={Boolean(headerMenuAnchor)}
+        onClose={() => setHeaderMenuAnchor(null)}
+      >
+        <MenuItem onClick={handleToggleBlock}>
+          <BlockIcon fontSize="small" sx={{ ml: 1, color: NAVY }} />
+          {isBlockedByMe ? "رفع مسدودیت کاربر" : "مسدود کردن کاربر"}
+        </MenuItem>
+        <Divider />
+        <MenuItem
+          onClick={() => {
+            setHeaderMenuAnchor(null);
+            setConfirmDeleteChat("me");
+          }}
+        >
+          <DeleteOutlineIcon fontSize="small" sx={{ ml: 1, color: "error.main" }} />
+          حذف گفت‌وگو برای من
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setHeaderMenuAnchor(null);
+            setConfirmDeleteChat("everyone");
+          }}
+          sx={{ color: "error.main" }}
+        >
+          <DeleteOutlineIcon fontSize="small" sx={{ ml: 1 }} />
+          حذف گفت‌وگو برای هر دو نفر
+        </MenuItem>
+      </Menu>
+
+      <Menu
+        anchorEl={msgMenuAnchor}
+        open={Boolean(msgMenuAnchor)}
+        onClose={() => {
+          setMsgMenuAnchor(null);
+          setSelectedMsg(null);
+        }}
+      >
+        <MenuItem onClick={() => handleDeleteMessage("me")}>
+          <DeleteOutlineIcon fontSize="small" sx={{ ml: 1, color: "error.main" }} />
+          حذف برای من
+        </MenuItem>
+        {selectedMsg?.is_mine && (
+          <MenuItem onClick={() => handleDeleteMessage("everyone")} sx={{ color: "error.main" }}>
+            <DeleteOutlineIcon fontSize="small" sx={{ ml: 1 }} />
+            حذف برای همه
+          </MenuItem>
+        )}
+      </Menu>
+
+      <Popover
+        open={Boolean(emojiAnchor)}
+        anchorEl={emojiAnchor}
+        onClose={() => setEmojiAnchor(null)}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+        transformOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Box
+          sx={{
+            p: 1.5,
+            width: 280,
+            maxHeight: 220,
+            overflowY: "auto",
+            display: "grid",
+            gridTemplateColumns: "repeat(8, 1fr)",
+            gap: 0.5,
+          }}
+        >
+          {EMOJIS.map((emoji) => (
+            <IconButton
+              key={emoji}
+              size="small"
+              onClick={() => handleInsertEmoji(emoji)}
+              sx={{ fontSize: 18, p: 0.5, borderRadius: 1.5 }}
+            >
+              {emoji}
+            </IconButton>
+          ))}
+        </Box>
+      </Popover>
+
+      <Dialog
+        open={Boolean(confirmDeleteChat)}
+        onClose={() => setConfirmDeleteChat(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 700, color: NAVY }}>
+          {confirmDeleteChat === "everyone" ? "حذف گفت‌وگو برای هر دو نفر" : "حذف گفت‌وگو برای من"}
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            {confirmDeleteChat === "everyone"
+              ? "با تایید این گزینه، تمام پیام‌های این گفت‌وگو برای شما و طرف مقابل برای همیشه حذف می‌شود. آیا مطمئن هستید؟"
+              : "این گفت‌وگو فقط از لیست شما حذف می‌شود. آیا مطمئن هستید؟"}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setConfirmDeleteChat(null)} sx={{ color: MUTED }}>
+            انصراف
+          </Button>
+          <Button variant="contained" color="error" onClick={handleDeleteConversation}>
+            حذف
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }
