@@ -23,6 +23,7 @@ import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 
 import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { ProjectImage, ProjectImagePicker, ProjectTypeField } from "../components/ProjectImage";
 import PageBackNav from "../components/PageBackNav";
 
 import {
@@ -41,12 +42,16 @@ function EditProject() {
       : [{ label: "پروژه‌های من", to: "/my-projects" }];
 
   const [formData, setFormData] = useState({
+    project_type: "",
     title: "",
     goal: "",
     description: "",
     capacity: "",
     status: "open",
   });
+  const [coverProject, setCoverProject] = useState(null);
+  const [existingImage, setExistingImage] = useState(null);
+  const [image, setImage] = useState(undefined);
   const [acceptedCount, setAcceptedCount] = useState(0);
 
   const [skills, setSkills] = useState([]);
@@ -67,7 +72,11 @@ function EditProject() {
 
         if (!active) return;
 
+        setCoverProject(project);
+        setExistingImage(project.image);
+        setImage(undefined);
         setFormData({
+          project_type: project.project_type || "",
           title: project.title ?? "",
           goal: project.goal ?? "",
           description: project.description ?? "",
@@ -192,6 +201,8 @@ function EditProject() {
     try {
       await updateProject(projectId, {
         ...formData,
+        ...(coverProject?.project_type === "other" && formData.project_type !== "other" ? { custom_project_type: "" } : {}),
+        image,
         capacity,
         requiredSkills: finalSkills,
       });
@@ -290,6 +301,10 @@ function EditProject() {
                   اطلاعات پروژه و نیازمندی‌های تیم را به‌روزرسانی کنید.
                 </Typography>
               </Stack>
+
+              <ProjectTypeField value={formData.project_type} onChange={handleChange}
+                disabled={saving || deleting} custom={coverProject?.custom_project_type} />
+              <ProjectImagePicker existingCover={coverProject?.cover_id} title={formData.title} value={image} existing={existingImage} onChange={setImage} disabled={saving || deleting} />
 
               <TextField
                 label="عنوان پروژه"
@@ -456,6 +471,7 @@ function EditProject() {
       >
         <DialogTitle sx={{ fontWeight: 700 }}>حذف پروژه؟</DialogTitle>
         <DialogContent>
+          <ProjectImage project={coverProject} src={existingImage} title={formData.title} sx={{ height: 120, mb: 2 }} />
           <DialogContentText>
             پروژه «{formData.title}» و اطلاعات مرتبط با آن برای همیشه حذف می‌شود و قابل بازگشت نیست.
           </DialogContentText>
