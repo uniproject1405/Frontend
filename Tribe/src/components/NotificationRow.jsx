@@ -1,3 +1,4 @@
+import { ProjectImage } from "./ProjectImage";
 import { Avatar, Box, Typography } from "@mui/material";
 import PersonAddAltRoundedIcon from "@mui/icons-material/PersonAddAltRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
@@ -48,6 +49,7 @@ function NotificationRow({ item, onOpen, dense = false }) {
       <Avatar sx={{ width: 34, height: 34, bgcolor: item.read ? "#D5DCE5" : "#F0F3F8", color: item.read ? "#7A8798" : meta.color }}>
         <Icon sx={{ fontSize: 18 }} />
       </Avatar>
+      {item.projectTitle && <ProjectImage project={item.project} src={item.projectImage} title={item.projectTitle} sx={{ width: dense ? 34 : 46, height: dense ? 34 : 46 }} />}
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: item.read ? 400 : 700, fontSize: 14, wordBreak: "break-word", color: item.read ? "#5F6F84" : "#071739" }}>{item.title}</Typography>
         {item.body && (
