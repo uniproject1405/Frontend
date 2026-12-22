@@ -11,6 +11,7 @@ import {
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { formatDate, REQUEST_STATUS } from "../../utils/requestStatus";
 import { displayName } from "../../utils/displayName";
+import { ProjectImage } from "../ProjectImage";
 import StatusBadge from "./StatusBadge";
 
 export default function RequestDetailsDialog({ item, open, onClose, onWithdraw }) {
@@ -56,6 +57,7 @@ export default function RequestDetailsDialog({ item, open, onClose, onWithdraw }
       </DialogTitle>
 
       <DialogContent dividers sx={{ pt: 2 }}>
+        <ProjectImage project={project} src={project.image} title={project.title} sx={{ height: 150, mb: 2 }} />
         {/* project title + category + status */}
         <Typography
           sx={{
