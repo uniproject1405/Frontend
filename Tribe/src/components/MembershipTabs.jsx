@@ -1,3 +1,4 @@
+import ProjectViewSwitch from "../components/ProjectViewSwitch";
 import { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router";
 import {
@@ -5,6 +6,7 @@ import {
   DialogContentText, DialogTitle, Stack, Typography,
 } from "@mui/material";
 
+import { ProjectImage } from "./ProjectImage";
 import ExploreProjectCard from "./ExploreProjectCard";
 import { formatDate } from "../utils/requestStatus";
 import { fa } from "../utils/fa";
@@ -13,10 +15,11 @@ import { getJoinedProjects, getMyRequests, useMyStats, withdrawRequest } from ".
 const statusLabel = { pending: "در انتظار", accepted: "پذیرفته شد", rejected: "پذیرفته نشد" };
 const statusColor = { pending: "default", accepted: "success", rejected: "default" };
 
-function Row({ to, state, title, meta, action, children }) {
+function Row({ to, state, title, image, project, meta, action, children }) {
   return (
     <Card variant="outlined" sx={{ position: "relative", p: 2.5, borderRadius: 3, display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap", transition: "transform .15s", "&:hover": { transform: "translateY(-2px)" } }}>
-      <Box sx={{ flex: 1, minWidth: 180 }}>
+      <ProjectImage project={project} src={image} title={title} sx={{ width: 76, height: 58 }} />
+      <Box sx={{ flex: 1, minWidth: 120 }}>
         <Typography component={RouterLink} to={to} state={state} sx={{ fontWeight: 600, color: "text.primary", textDecoration: "none", "&:hover": { textDecoration: "underline" }, "&::after": { content: '""', position: "absolute", inset: 0 } }}>
           {title}
         </Typography>
@@ -38,6 +41,7 @@ function Empty({ text }) {
 
 // Loads on mount; parent remounts via key when the tab changes.
 function MembershipTabs({ tab, onToast }) {
+  const [viewMode, setViewMode] = useState("grid");
   const [items, setItems] = useState(null);
   const [error, setError] = useState("");
   const [toWithdraw, setToWithdraw] = useState(null);
@@ -74,6 +78,7 @@ function MembershipTabs({ tab, onToast }) {
             key={project.id}
             to={`/my-projects/${project.id}/requests`}
             title={project.title}
+            project={project} image={project.image}
             meta={`${fa(count)} نفر ${count === 1 ? "می‌خواهد عضو شود" : "می‌خواهند عضو شوند"}`}
             action={<Button variant="contained" sx={{ position: "relative", zIndex: 1 }} component={RouterLink} to={`/my-projects/${project.id}/requests`}>بررسی {fa(count)}</Button>}
           />
@@ -89,7 +94,8 @@ function MembershipTabs({ tab, onToast }) {
     if (items.length === 0) return <Empty text="تیم‌هایی که عضو می‌شوید اینجا نمایش داده می‌شوند." />;
     // Same card as Explore: a joined team looks the same everywhere, and opens its project page.
     return (
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)" }, gap: 2.5 }}>
+<><Box sx={{display:"flex",justifyContent:"flex-end",mb:1.5}}><ProjectViewSwitch value={viewMode} onChange={setViewMode} /></Box>
+      <Box className={viewMode === "list" ? "td-view1" : viewMode === "compact" ? "td-view2" : undefined} sx={{ display: "grid", gridTemplateColumns: viewMode !== "grid" ? "minmax(0,1fr)" : { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)" }, gap: 2.5 }}>
         {items.map(({ project, owner, memberCount, joinedAt }) => (
           <ExploreProjectCard
             key={project.id}
@@ -98,7 +104,7 @@ function MembershipTabs({ tab, onToast }) {
             originTrail={[{ label: "پروژه‌های من (عضوشده)", to: "/my-projects?tab=joined" }]}
           />
         ))}
-      </Box>
+      </Box></>
     );
   }
 
@@ -112,6 +118,7 @@ function MembershipTabs({ tab, onToast }) {
             to={`/projects/${x.project.id}`}
             state={{ trail: [{ label: "پروژه‌های من (درخواست‌ها)", to: "/my-projects?tab=requests" }] }}
             title={x.project.title}
+            project={x.project} image={x.project.image}
             meta={<Chip size="small" variant="outlined" label={statusLabel[x.request.status]} color={statusColor[x.request.status]} />}
             action={x.request.status === "pending" && <Button color="inherit" sx={{ position: "relative", zIndex: 1, color: "text.secondary" }} onClick={() => setToWithdraw(x)}>پس گرفتن</Button>}
           />
@@ -120,6 +127,7 @@ function MembershipTabs({ tab, onToast }) {
       <Dialog open={Boolean(toWithdraw)} onClose={() => setToWithdraw(null)}>
         <DialogTitle>درخواست پس گرفته شود؟</DialogTitle>
         <DialogContent>
+          <ProjectImage project={toWithdraw?.project} src={toWithdraw?.project?.image} title={toWithdraw?.project?.title} sx={{ height: 110, mb: 2 }} />
           <DialogContentText>مالک پروژه دیگر درخواست شما برای پیوستن به {toWithdraw?.project.title} را نخواهد دید.</DialogContentText>
         </DialogContent>
         <DialogActions>
