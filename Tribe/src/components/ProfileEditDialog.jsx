@@ -141,10 +141,6 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
               label="جمله‌ی معرفی" multiline minRows={2} value={form.summary} onChange={e => set('summary', e.target.value)}
               helperText={`${fa(form.summary.length)} از ۱۶۰ نویسه`} slotProps={{ htmlInput: { maxLength: 160 } }}
             />
-            <TextField
-              label="کمی درباره‌ی من" multiline minRows={5} value={form.about} onChange={e => set('about', e.target.value)}
-              helperText={`${fa(form.about.length)} از ۶۰۰ نویسه`} slotProps={{ htmlInput: { maxLength: 600 } }}
-            />
 
             <Autocomplete
               multiple freeSolo autoSelect options={[]} value={form.skills}
@@ -156,6 +152,10 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
               renderInput={params => (
                 <TextField {...params} label="مهارت‌ها و علایق" helperText="بعد از نوشتن هر مورد Enter بزنید (حداکثر ۱۵ مورد)" />
               )}
+            />
+            <TextField
+              label="می‌توانم در این موارد کمک کنم" multiline minRows={3} value={form.helpTopics}
+              onChange={e => set('helpTopics', e.target.value)} helperText="هر مورد را در یک خط جدید بنویسید"
             />
 
             {/* Optional links */}
@@ -188,16 +188,6 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
             <Box>
               <Typography color={NAVY} sx={{ fontWeight: 700, mb: 1 }}>وضعیت همکاری</Typography>
               <FormControlLabel
-                control={<Switch checked={form.openToCollab.enabled} onChange={e => setIn('openToCollab', 'enabled', e.target.checked)} />}
-                label="آماده‌ی همکاری هستم"
-              />
-              <TextField
-                fullWidth size="small" multiline minRows={2} label="توضیح (زمان، نوع همکاری، علاقه‌ها)"
-                disabled={!form.openToCollab.enabled} value={form.openToCollab.note}
-                onChange={e => setIn('openToCollab', 'note', e.target.value)} slotProps={{ htmlInput: { maxLength: 200 } }}
-                sx={{ mb: 2 }}
-              />
-              <FormControlLabel
                 control={<Switch checked={form.availableToHelp.enabled} onChange={e => setIn('availableToHelp', 'enabled', e.target.checked)} />}
                 label="آماده‌ی کمک به دیگران هستم"
               />
@@ -207,11 +197,6 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
                 onChange={e => setIn('availableToHelp', 'note', e.target.value)} slotProps={{ htmlInput: { maxLength: 200 } }}
               />
             </Box>
-
-            <TextField
-              label="می‌توانم در این موارد کمک کنم" multiline minRows={3} value={form.helpTopics}
-              onChange={e => set('helpTopics', e.target.value)} helperText="هر مورد را در یک خط جدید بنویسید"
-            />
 
             {saveError && <Alert severity="error">{saveError}</Alert>}
           </Stack>

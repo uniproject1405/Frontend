@@ -9,10 +9,13 @@ function normalize(data) {
 // ----- حالت واقعی: آدرس‌ها طبق مستندات بک‌اند -----
 const realAuthService = {
   // POST /api/users/login/
-  async login({ email, password }) {
+  async login({ identifier, password }) {
+    const value = identifier.trim();
+    const credentials = value.includes("@") && !value.startsWith("@")
+      ? { email: value } : { username: value.replace(/^@/, "") };
     const data = await request("/api/users/login/", {
       method: "POST",
-      body: { email, password },
+      body: { ...credentials, password },
       auth: false,
     });
     return normalize(data);

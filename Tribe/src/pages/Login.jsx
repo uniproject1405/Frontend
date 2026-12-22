@@ -5,15 +5,16 @@ import {
   Divider,
   Link,
   Stack,
+  TextField,
 } from "@mui/material";
 
 import { useAuth } from "../hooks/useAuth.js";
 import { getErrorMessage } from "../utils/errorMessages.js";
-import { EMAIL_RE, EMPTY_MSG } from "../utils/validation.js";
+import { EMPTY_MSG } from "../utils/validation.js";
 import { useFieldError } from "../hooks/useFieldError.js";
 
 import AuthLayout from "../layouts/AuthLayout.jsx";
-import EmailField from "../components/EmailField.jsx";
+import FormField from "../components/FormField.jsx";
 import FormMessage from "../components/FormMessage.jsx";
 import { useGoogleReturn } from "../hooks/useGoogleReturn.js";
 import GoogleButton from "../components/GoogleButton.jsx";
@@ -49,18 +50,17 @@ export default function Login() {
 
     const form = event.currentTarget;
     const data = new FormData(form);
-    const email = String(data.get("email") ?? "").trim();
+    const identifier = String(data.get("identifier") ?? "").trim();
     const password = String(data.get("password") ?? "");
 
-    if (!email) return fail(form, "email", EMPTY_MSG);
-    if (!EMAIL_RE.test(email)) return fail(form, "email", "ایمیل واردشده معتبر نیست.");
+    if (!identifier) return fail(form, "identifier", EMPTY_MSG);
     if (!password) return fail(form, "password", EMPTY_MSG);
 
     setMessage("");
     setLoading(true);
 
     try {
-      await login(email, password);
+      await login(identifier, password);
       // بعد از موفقیت، PublicOnlyRoute کاربر را خودکار منتقل می‌کند
     } catch (error) {
       showError(getErrorMessage(error, "login"));
@@ -88,7 +88,20 @@ export default function Login() {
 
       <Box component="form" onSubmit={handleSubmit} onInput={onInput} noValidate>
         <Stack spacing={2.2}>
-          <EmailField id="login-email" error={errorFor("email")} />
+          <FormField id="login-identifier" label="ایمیل یا نام کاربری" error={errorFor("identifier")}>
+            <TextField
+              id="login-identifier"
+              name="identifier"
+              type="text"
+              autoComplete="username"
+              placeholder="ایمیل یا نام کاربری خود را وارد کنید"
+              error={Boolean(errorFor("identifier"))}
+              slotProps={{ htmlInput: {
+                dir: "auto", autoCapitalize: "none", spellCheck: false,
+                "aria-describedby": errorFor("identifier") ? "login-identifier-error" : undefined,
+              } }}
+            />
+          </FormField>
 
           <PasswordField
             id="login-password"

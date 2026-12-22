@@ -441,3 +441,18 @@ export function useHeaderIdentity(authUser) {
     Boolean(authUser?.profile_public_id)
   );
 }
+
+export async function fetchPublicProfile(publicId) {
+  try {
+    const data = await apiRequest(
+      `/api/users/${encodeURIComponent(publicId)}/profile/`,
+      { auth: false }
+    );
+
+    return normalizeBackendProfile(data, null);
+  } catch (error) {
+    throw new Error(
+      error?.message || "دریافت پروفایل کاربر با خطا مواجه شد."
+    );
+  }
+}

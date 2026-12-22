@@ -23,6 +23,7 @@ export default function PasswordField({
     <FormField id={id} label={label} action={action} hint={hint} error={error}>
       <TextField
         id={id}
+        className="auth-password-field"
         name={name}
         type={show ? "text" : "password"}
         placeholder={placeholder}
@@ -37,7 +38,10 @@ export default function PasswordField({
                   type="button"
                   edge="end"
                   className="auth-eye"
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => setShow((prev) => !prev)}
+                  aria-controls={id}
+                  aria-pressed={show}
                   aria-label={show ? "پنهان کردن کاراکترها" : "نمایش کاراکترها"}
                 >
                   {show ? <VisibilityOff /> : <Visibility />}

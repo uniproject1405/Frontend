@@ -39,18 +39,13 @@ function toFriendlyError(error, fallback) {
 }
 
 export async function getSkillSwapPeople({ search = "", skill = "", type = "all" } = {}) {
-  if (!getToken()) {
-    const err = new Error("برای مشاهده هم‌تیمی‌های تبادل مهارت ابتدا وارد شوید.");
-    err.authRequired = true;
-    throw err;
-  }
   const params = new URLSearchParams();
   if (search.trim()) params.set("search", search.trim());
   if (skill.trim()) params.set("skill", skill.trim());
   if (type && type !== "all") params.set("type", type);
   const query = params.toString();
   try {
-    const data = await request(`/api/skillswap/people/${query ? `?${query}` : ""}`);
+    const data = await request(`/api/skillswap/people/${query ? `?${query}` : ""}`, { auth: false });
     return asList(data);
   } catch (error) {
     throw toFriendlyError(error, "دریافت فهرست تبادل مهارت انجام نشد.");

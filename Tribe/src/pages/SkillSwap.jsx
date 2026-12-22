@@ -424,9 +424,13 @@ export default function SkillSwap() {
             منتورهای آماده کمک را پیدا کنید یا مهارت‌هایی که می‌خواهید یاد بگیرید ثبت کنید.
           </Typography>
         </Box>
-        {isAuthenticated && (
+        {isAuthenticated ? (
           <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate}>
             ثبت درخواست یادگیری
+          </Button>
+        ) : (
+          <Button variant="contained" component={RouterLink} to={`${LOGIN_PATH}?next=${encodeURIComponent("/skill-swap?tab=mine")}`}>
+            ورود برای ثبت درخواست یادگیری
           </Button>
         )}
       </Stack>
@@ -682,9 +686,9 @@ export default function SkillSwap() {
                   variant="contained"
                   startIcon={<ForumOutlinedIcon />}
                   component={RouterLink}
-                  to={`/chat?user=${encodeURIComponent(selectedChatId)}&userName=${encodeURIComponent(selectedChatName)}`}
+                  to={isAuthenticated ? `/chat?user=${encodeURIComponent(selectedChatId)}&userName=${encodeURIComponent(selectedChatName)}` : `${LOGIN_PATH}?next=${encodeURIComponent(`/chat?user=${encodeURIComponent(selectedChatId)}&userName=${encodeURIComponent(selectedChatName)}`)}`}
                 >
-                  گفت‌وگو و مذاکره
+                  {isAuthenticated ? "گفت‌وگو و مذاکره" : "ورود برای گفت‌وگو"}
                 </Button>
               )}
             </DialogActions>

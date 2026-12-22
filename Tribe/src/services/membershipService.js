@@ -44,11 +44,13 @@ function ownerFromCreator(creator) {
   const username = String(creator.username || "").trim();
   return {
     id: creator.public_id || username || "owner",
+    public_id: creator.public_id || "",
     chatTargetId: creator.public_id || "",
     username,
     name: name || (username ? `@${username}` : "مالک پروژه"),
     headline: "",
     bio: "",
+    avatarUrl: creator.avatar || "",
   };
 }
 
@@ -124,6 +126,7 @@ function normalizeMember(m) {
     username: u.username || "",
     name: display,
     headline: "",
+    avatarUrl: u.avatar || "",
     joinedAt: m?.joined_at || null,
   };
 }
