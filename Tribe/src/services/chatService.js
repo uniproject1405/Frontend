@@ -281,7 +281,10 @@ export async function leaveGroup(conversationId) {
 
 export function useChatList() {
   const conversations = useStoredJson(CHAT_CONVERSATIONS_KEY, EMPTY_LIST);
-  const totalUnread = conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0);
+  const totalUnread = conversations.reduce(
+    (sum, c) => sum + (c.is_muted ? 0 : c.unread_count || 0),
+    0
+  );
   return { conversations, totalUnread };
 }
 
@@ -302,4 +305,39 @@ export function formatChatTime(iso) {
     return `دیروز ${timeStr}`;
   }
   return new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "long" }).format(d);
+}
+
+export async function toggleMuteConversation(conversationId, mute) {
+  const res = await request(
+    `/api/chat/conversations/${encodeURIComponent(conversationId)}/mute/`,
+    {
+      method: mute ? "POST" : "DELETE",
+    }
+  );
+  const list = getLocalConversations().map((c) =>
+    String(c.id) === String(conversationId) ? { ...c, is_muted: Boolean(mute) } : c
+  );
+  setLocalConversations(list);
+  return res;
+}
+
+export async function removeGroupMember(conversationId, userId) {
+  const res = await request(
+    `/api/chat/groups/${encodeURIComponent(conversationId)}/members/${encodeURIComponent(userId)}/remove/`,
+    { method: "POST" }
+  );
+  await fetchConversations();
+  return res;
+}
+
+export async function toggleGroupAdmin(conversationId, userId, action) {
+  const res = await request(
+    `/api/chat/groups/${encodeURIComponent(conversationId)}/members/${encodeURIComponent(userId)}/admin/`,
+    {
+      method: "POST",
+      body: { action }, // 'promote' | 'demote'
+    }
+  );
+  await fetchConversations();
+  return res;
 }
