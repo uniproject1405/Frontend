@@ -8,6 +8,12 @@ import {
   Box,
   Button,
   Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Divider,
   Snackbar,
   Stack,
@@ -16,12 +22,15 @@ import {
 import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import LogoutIcon from '@mui/icons-material/Logout';
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 
 import ExploreProjectCard from '../components/ExploreProjectCard';
 import ProfileEditDialog from '../components/ProfileEditDialog';
 
 import { useAuth } from '../hooks/useAuth.js';
-import { fetchMyProfile, saveMyProfile } from '../services/profileService';
+import { useLogout } from '../hooks/useLogout.js';
+import { fetchMyProfile, saveMyProfile, deleteMyAccount } from '../services/profileService';
 import { getJoinedProjects } from '../services/membershipService';
 import { getMyProjects } from '../services/projectService';
 import { fa } from '../utils/fa';
@@ -115,25 +124,30 @@ function ProjectsSection({ title, projects }) {
           </Typography>
         </Box>
       ) : (
-<><Box sx={{display:"flex",justifyContent:"flex-end",mb:1.5}}><ProjectViewSwitch value={viewMode} onChange={setViewMode} /></Box>
-        <Box className={viewMode === "list" ? "td-view1" : viewMode === "compact" ? "td-view2" : undefined}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: viewMode !== "grid" ? "minmax(0,1fr)" : {
-              xs: '1fr',
-              sm: 'repeat(2, 1fr)',
-            },
-            gap: 2.5,
-          }}
-        >
-          {projects.map(project => (
-            <ExploreProjectCard
-              key={project.id}
-              project={project}
-              originTrail={[{ label: 'پروفایل', to: '/profile' }]}
-            />
-          ))}
-        </Box></>
+        <>
+          <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1.5 }}>
+            <ProjectViewSwitch value={viewMode} onChange={setViewMode} />
+          </Box>
+          <Box
+            className={viewMode === "list" ? "td-view1" : viewMode === "compact" ? "td-view2" : undefined}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: viewMode !== "grid" ? "minmax(0,1fr)" : {
+                xs: '1fr',
+                sm: 'repeat(2, 1fr)',
+              },
+              gap: 2.5,
+            }}
+          >
+            {projects.map(project => (
+              <ExploreProjectCard
+                key={project.id}
+                project={project}
+                originTrail={[{ label: 'پروفایل', to: '/profile' }]}
+              />
+            ))}
+          </Box>
+        </>
       )}
     </Box>
   );
@@ -156,10 +170,14 @@ function prepareProject(project, owner, accepted = 0) {
 
 export default function Profile() {
   const { user } = useAuth();
+  const logout = useLogout();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -223,6 +241,26 @@ export default function Profile() {
 
     setEditing(false);
     setSaved(true);
+  };
+
+  const handleConfirmLogout = () => {
+    setLogoutDialogOpen(false);
+    logout();
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    setError('');
+    setIsDeleting(true);
+    try {
+      await deleteMyAccount();
+      setDeleteDialogOpen(false);
+      logout();
+    } catch (err) {
+      setDeleteDialogOpen(false);
+      setError(err.message || 'حذف حساب کاربری با خطا مواجه شد.');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const p = data?.profile;
@@ -382,210 +420,340 @@ export default function Profile() {
             </Stack>
           </Box>
 
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: {
-                  xs: '1fr',
-                  md: '2fr 1fr',
-                },
-                gap: 3,
-                alignItems: 'start',
-              }}
-            >
-              <Stack spacing={3} sx={{ minWidth: 0 }}>
-                <Section title="کمی درباره‌ی من">
-                  {p.about ? (
-                    <Typography
-                      dir="auto"
-                      color="text.secondary"
-                      sx={{ whiteSpace: 'pre-line', lineHeight: 2 }}
-                    >
-                      {p.about}
-                    </Typography>
-                  ) : (
-                    <Typography color="text.secondary">
-                      هنوز چیزی درباره‌ی خودتان ننوشته‌اید.
-                      از «ویرایش پروفایل» اضافه کنید.
-                    </Typography>
-                  )}
-                </Section>
-
-                <Section title="مهارت‌ها و علایق">
-                  {p.skills.length ? (
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      useFlexGap
-                      sx={{ flexWrap: 'wrap' }}
-                    >
-                      {p.skills.map(skill => (
-                        <Box
-                          key={skill}
-                          component="span"
-                          sx={{
-                            px: 1.75,
-                            py: 0.75,
-                            borderRadius: 1.5,
-                            fontSize: 13,
-                            bgcolor: '#F0F3F8',
-                            color: '#4B6382',
-                          }}
-                        >
-                          {skill}
-                        </Box>
-                      ))}
-                    </Stack>
-                  ) : (
-                    <Typography color="text.secondary">
-                      هنوز مهارتی اضافه نکرده‌اید.
-                    </Typography>
-                  )}
-                </Section>
-
-                <Box sx={{ pt: 1 }}>
-                  <ProjectsSection
-                    title="پروژه‌هایی که ایجاد کرده‌ام"
-                    projects={data.createdProjects}
-                  />
-                </Box>
-
-                <ProjectsSection
-                  title="پروژه‌هایی که در آن‌ها عضو شده‌ام"
-                  projects={data.joinedProjects}
-                />
-              </Stack>
-
-              <Stack spacing={3} sx={{ minWidth: 0 }}>
-                <Section title="بیایید با هم بسازیم یا یاد بگیریم.">
-                  {!p.openToCollab.enabled &&
-                  !p.availableToHelp.enabled ? (
-                    <Typography color="text.secondary">
-                      وضعیت همکاری شما خاموش است. از «ویرایش پروفایل»
-                      می‌توانید آن را فعال کنید.
-                    </Typography>
-                  ) : (
-                    <Stack spacing={2.5} sx={{ alignItems: 'flex-start' }}>
-                      {p.availableToHelp.enabled && (
-                        <Box>
-                          <StatusBadge color={BADGE_HELP}>
-                            آماده‌ی کمک به دیگران
-                          </StatusBadge>
-
-                          {p.availableToHelp.note && (
-                            <Stack
-                              direction="row"
-                              spacing={1}
-                              useFlexGap
-                              flexWrap="wrap"
-                              sx={{ mt: 1.25 }}
-                            >
-                              {p.availableToHelp.note
-                                .split('\n')
-                                .filter(Boolean)
-                                .map((topic, index) => (
-                                  <Chip
-                                    key={index}
-                                    label={topic}
-                                    size="small"
-                                    variant="outlined"
-                                    sx={{
-                                      borderColor: BEIGE,
-                                      color: NAVY,
-                                      borderRadius: 2,
-                                    }}
-                                  />
-                                ))}
-                            </Stack>
-                          )}
-                        </Box>
-                      )}
-                    </Stack>
-                  )}
-                </Section>
-
-                {p.helpTopics.length > 0 && (
-                  <Section title="می‌توانم در این موارد کمک کنم...">
-                    <Box
-                      component="ul"
-                      sx={{
-                        m: 0,
-                        pl: 0,
-                        pr: 2.5,
-                        color: 'text.secondary',
-                        lineHeight: 2.2,
-                      }}
-                    >
-                      {p.helpTopics.map(topic => (
-                        <li key={topic}>{topic}</li>
-                      ))}
-                    </Box>
-
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{ mt: 2 }}
-                    >
-                      یک سؤال دقیق، بهترین نقطه‌ی شروع است.
-                    </Typography>
-                  </Section>
-                )}
-
-                <Box
-                  sx={{
-                    bgcolor: NAVY,
-                    color: '#fff',
-                    borderRadius: 3,
-                    p: 3,
-                  }}
-                >
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: '1fr',
+                md: '2fr 1fr',
+              },
+              gap: 3,
+              alignItems: 'start',
+            }}
+          >
+            <Stack spacing={3} sx={{ minWidth: 0 }}>
+              <Section title="کمی درباره‌ی من">
+                {p.about ? (
                   <Typography
-                    variant="h6"
-                    sx={{ fontWeight: 800, lineHeight: 1.7 }}
+                    dir="auto"
+                    color="text.secondary"
+                    sx={{ whiteSpace: 'pre-line', lineHeight: 2 }}
                   >
-                    یک سؤال خوب.
-                    <br />
-                    یک قدم بعدیِ مفید.
+                    {p.about}
                   </Typography>
+                ) : (
+                  <Typography color="text.secondary">
+                    هنوز چیزی درباره‌ی خودتان ننوشته‌اید.
+                    از «ویرایش پروفایل» اضافه کنید.
+                  </Typography>
+                )}
+              </Section>
+
+              <Section title="مهارت‌ها و علایق">
+                {p.skills.length ? (
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    useFlexGap
+                    sx={{ flexWrap: 'wrap' }}
+                  >
+                    {p.skills.map(skill => (
+                      <Box
+                        key={skill}
+                        component="span"
+                        sx={{
+                          px: 1.75,
+                          py: 0.75,
+                          borderRadius: 1.5,
+                          fontSize: 13,
+                          bgcolor: '#F0F3F8',
+                          color: '#4B6382',
+                        }}
+                      >
+                        {skill}
+                      </Box>
+                    ))}
+                  </Stack>
+                ) : (
+                  <Typography color="text.secondary">
+                    هنوز مهارتی اضافه نکرده‌اید.
+                  </Typography>
+                )}
+              </Section>
+
+              <Box sx={{ pt: 1 }}>
+                <ProjectsSection
+                  title="پروژه‌هایی که ایجاد کرده‌ام"
+                  projects={data.createdProjects}
+                />
+              </Box>
+
+              <ProjectsSection
+                title="پروژه‌هایی که در آن‌ها عضو شده‌ام"
+                projects={data.joinedProjects}
+              />
+            </Stack>
+
+            <Stack spacing={3} sx={{ minWidth: 0 }}>
+              <Section title="بیایید با هم بسازیم یا یاد بگیریم.">
+                {!p.openToCollab.enabled &&
+                !p.availableToHelp.enabled ? (
+                  <Typography color="text.secondary">
+                    وضعیت همکاری شما خاموش است. از «ویرایش پروفایل»
+                    می‌توانید آن را فعال کنید.
+                  </Typography>
+                ) : (
+                  <Stack spacing={2.5} sx={{ alignItems: 'flex-start' }}>
+                    {p.availableToHelp.enabled && (
+                      <Box>
+                        <StatusBadge color={BADGE_HELP}>
+                          آماده‌ی کمک به دیگران
+                        </StatusBadge>
+
+                        {p.availableToHelp.note && (
+                          <Stack
+                            direction="row"
+                            spacing={1}
+                            useFlexGap
+                            flexWrap="wrap"
+                            sx={{ mt: 1.25 }}
+                          >
+                            {p.availableToHelp.note
+                              .split('\n')
+                              .filter(Boolean)
+                              .map((topic, index) => (
+                                <Chip
+                                  key={index}
+                                  label={topic}
+                                  size="small"
+                                  variant="outlined"
+                                  sx={{
+                                    borderColor: BEIGE,
+                                    color: NAVY,
+                                    borderRadius: 2,
+                                  }}
+                                />
+                              ))}
+                          </Stack>
+                        )}
+                      </Box>
+                    )}
+                  </Stack>
+                )}
+              </Section>
+
+              {p.helpTopics.length > 0 && (
+                <Section title="می‌توانم در این موارد کمک کنم...">
+                  <Box
+                    component="ul"
+                    sx={{
+                      m: 0,
+                      pl: 0,
+                      pr: 2.5,
+                      color: 'text.secondary',
+                      lineHeight: 2.2,
+                    }}
+                  >
+                    {p.helpTopics.map(topic => (
+                      <li key={topic}>{topic}</li>
+                    ))}
+                  </Box>
 
                   <Typography
                     variant="body2"
-                    sx={{ lineHeight: 1.9, mt: 1.5, color: 'rgba(255,255,255,.75)' }}
+                    color="text.secondary"
+                    sx={{ mt: 2 }}
                   >
-                    تبادل مهارت برای راهنمایی عملی است، نه یک مسیر طولانی.
-                    آنچه امتحان کرده‌اید و جایی که گیر کرده‌اید را بنویسید.
+                    یک سؤال دقیق، بهترین نقطه‌ی شروع است.
                   </Typography>
+                </Section>
+              )}
 
+              <Box
+                sx={{
+                  bgcolor: NAVY,
+                  color: '#fff',
+                  borderRadius: 3,
+                  p: 3,
+                }}
+              >
+                <Typography
+                  variant="h6"
+                  sx={{ fontWeight: 800, lineHeight: 1.7 }}
+                >
+                  یک سؤال خوب.
+                  <br />
+                  یک قدم بعدیِ مفید.
+                </Typography>
+
+                <Typography
+                  variant="body2"
+                  sx={{ lineHeight: 1.9, mt: 1.5, color: 'rgba(255,255,255,.75)' }}
+                >
+                  تبادل مهارت برای راهنمایی عملی است، نه یک مسیر طولانی.
+                  آنچه امتحان کرده‌اید و جایی که گیر کرده‌اید را بنویسید.
+                </Typography>
+
+                <Button
+                  component={RouterLink}
+                  to="/skill-swap"
+                  endIcon={<OutArrow fontSize="small" />}
+                  sx={{
+                    color: BEIGE,
+                    px: 0,
+                    mt: 2,
+                    '&:hover': {
+                      bgcolor: 'transparent',
+                      textDecoration: 'underline',
+                    },
+                  }}
+                >
+                  راهنمایی بگیرید در تبادل مهارت
+                </Button>
+              </Box>
+
+              {/* کادر مدیریت حساب - زیر کادر سرمه‌ای */}
+              <Section title="مدیریت حساب">
+                <Stack spacing={1.5}>
                   <Button
-                    component={RouterLink}
-                    to="/skill-swap"
-                    endIcon={<OutArrow fontSize="small" />}
+                    fullWidth
+                    variant="outlined"
+                    startIcon={<LogoutIcon fontSize="small" />}
+                    onClick={() => setLogoutDialogOpen(true)}
                     sx={{
-                      color: BEIGE,
-                      px: 0,
-                      mt: 2,
+                      bgcolor: '#FFFFFF',
+                      color: NAVY,
+                      borderColor: '#CDD5DB',
+                      borderRadius: '10px',
+                      py: 1.25,
+                      fontWeight: 600,
+                      textTransform: 'none',
                       '&:hover': {
-                        bgcolor: 'transparent',
-                        textDecoration: 'underline',
+                        bgcolor: '#FFFFFF',
+                        borderColor: NAVY,
                       },
                     }}
                   >
-                    راهنمایی بگیرید در تبادل مهارت
+                    خروج از حساب
                   </Button>
-                </Box>
-              </Stack>
-            </Box>
 
-            {editing && (
-              <ProfileEditDialog
-                open
-                profile={p}
-                onClose={() => setEditing(false)}
-                onSave={handleSave}
-              />
-            )}
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    startIcon={<DeleteOutlinedIcon fontSize="small" />}
+                    onClick={() => setDeleteDialogOpen(true)}
+                    sx={{
+                      bgcolor: '#FFFFFF',
+                      color: '#C62828',
+                      borderColor: '#D89B9B',
+                      borderRadius: '10px',
+                      py: 1.25,
+                      fontWeight: 600,
+                      textTransform: 'none',
+                      '&:hover': {
+                        bgcolor: '#FFFFFF',
+                        borderColor: '#B71C1C',
+                        color: '#B71C1C',
+                      },
+                    }}
+                  >
+                    حذف حساب کاربری
+                  </Button>
+                </Stack>
+              </Section>
+            </Stack>
+          </Box>
+
+          {editing && (
+            <ProfileEditDialog
+              open
+              profile={p}
+              onClose={() => setEditing(false)}
+              onSave={handleSave}
+            />
+          )}
         </>
       )}
+
+      {/* دیالوگ تأیید خروج از حساب */}
+      <Dialog
+        open={logoutDialogOpen}
+        onClose={() => setLogoutDialogOpen(false)}
+        dir="rtl"
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle sx={{ fontWeight: 800, color: NAVY }}>
+          خروج از حساب
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            آیا مطمئن هستید که می‌خواهید از حساب کاربری خود خارج شوید؟
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
+          <Button onClick={() => setLogoutDialogOpen(false)} color="inherit">
+            انصراف
+          </Button>
+          <Button
+            onClick={handleConfirmLogout}
+            variant="outlined"
+            sx={{
+              bgcolor: '#FFFFFF',
+              color: NAVY,
+              borderColor: NAVY,
+              borderRadius: '10px',
+              px: 2.5,
+              '&:hover': { bgcolor: '#FFFFFF' },
+            }}
+          >
+            بله، خارج شو
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* دیالوگ تأیید حذف حساب کاربری */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => !isDeleting && setDeleteDialogOpen(false)}
+        dir="rtl"
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle sx={{ fontWeight: 800, color: '#C62828' }}>
+          حذف دائمی حساب کاربری
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            آیا مطمئن هستید که می‌خواهید حساب کاربری خود را پاک کنید؟ این عملیات غیرقابل بازگشت است و تمام پروژه‌های ساخته‌شده و اطلاعات شما حذف خواهد شد.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
+          <Button
+            onClick={() => setDeleteDialogOpen(false)}
+            disabled={isDeleting}
+            color="inherit"
+          >
+            انصراف
+          </Button>
+          <Button
+            onClick={handleConfirmDeleteAccount}
+            variant="outlined"
+            disabled={isDeleting}
+            startIcon={isDeleting ? <CircularProgress size={16} color="inherit" /> : null}
+            sx={{
+              bgcolor: '#FFFFFF',
+              color: '#C62828',
+              borderColor: '#C62828',
+              borderRadius: '10px',
+              px: 2.5,
+              '&:hover': { bgcolor: '#FFFFFF', borderColor: '#B71C1C' },
+            }}
+          >
+            {isDeleting ? 'در حال حذف...' : 'بله، حساب را حذف کن'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Snackbar
         open={saved}
