@@ -50,12 +50,12 @@ const NAV_AUTH = [
 ];
 
 // آیکون حباب دوگانه کامل با رنگ‌های پالت Tribe
-function TelegramChatIcon({ size = 28, frontColor = ICON_COLOR, backColor = BACK_BUBBLE }) {
+function TelegramChatIcon({ size = 24, frontColor = ICON_COLOR, backColor = BACK_BUBBLE }) {
   return (
     <svg
-      width={size}
+      width={size + 2}
       height={size}
-      viewBox="1.5 4.8 21 15.2"
+      viewBox="1.5 5 21 14.8"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       style={{ display: 'block' }}
@@ -152,27 +152,11 @@ function UserMenu() {
   return (
     <>
 <IconButton onClick={() => navigate('/chat')} aria-label="گفت‌وگو و مذاکره" sx={{ color: ICON_COLOR }}>
-  <Badge
-    badgeContent={faCount(chatUnread)}
-    invisible={!chatUnread}
-    sx={{
-      '& .MuiBadge-badge': {
-        bgcolor: ICON_COLOR,
-        color: '#fff',
-        fontWeight: 700,
-        fontSize: '0.68rem',
-        minWidth: 18,
-        height: 18,
-        padding: '0 4px',
-        borderRadius: '999px',
-        border: '2px solid #fff',
-        top: -2,
-        right: -4,
-        left: 'auto',
-        transform: 'none',
-      },
-    }}
-  >
+  <Badge badgeContent={faCount(chatUnread)} invisible={!chatUnread} color="error">
+    <TelegramChatIcon size={24} frontColor={ICON_COLOR} backColor={BACK_BUBBLE} />
+  </Badge>
+</IconButton>
+
     <TelegramChatIcon size={28} frontColor={ICON_COLOR} backColor={BACK_BUBBLE} />
   </Badge>
 </IconButton>
