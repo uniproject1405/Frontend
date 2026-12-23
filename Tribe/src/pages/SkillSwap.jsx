@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link as RouterLink, useLocation, useSearchParams } from "react-router";
 import {
   Alert,
@@ -6,7 +6,6 @@ import {
   Box,
   Button,
   Card,
-  Checkbox,
   Chip,
   CircularProgress,
   Dialog,
@@ -15,13 +14,9 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
-  FormControl,
   IconButton,
   InputAdornment,
-  InputLabel,
-  ListItemText,
   MenuItem,
-  Select,
   Snackbar,
   Stack,
   Switch,
@@ -134,7 +129,8 @@ function PersonCard({ person, onOpen }) {
             {person.job_title || `@${person.username}`}
           </Typography>
         </Box>
-</Stack>
+      </Stack>
+
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
         {isMentor && <Chip size="small" label="منتور" sx={{ bgcolor: "#F0E7DC", color: NAVY, fontWeight: 600 }} />}
         {isSeeker && <Chip size="small" label="جویای یادگیری" sx={{ bgcolor: "#E8EEF3", color: BLUE, fontWeight: 600 }} />}
@@ -198,19 +194,12 @@ export default function SkillSwap() {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
 
-  const parseSkills = (raw) =>
-    String(raw || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
   const activeTab = params.get("tab") === "mine" ? "mine" : "explore";
   const [search, setSearch] = useState(params.get("search") || "");
-  const [skillFilter, setSkillFilter] = useState(() => parseSkills(params.get("skill")));
+  const [skillFilter, setSkillFilter] = useState(params.get("skill") || "");
   const [typeFilter, setTypeFilter] = useState(params.get("type") || "all");
 
   const [people, setPeople] = useState([]);
-  const [knownSkills, setKnownSkills] = useState([]);
   const [peopleLoading, setPeopleLoading] = useState(true);
   const [peopleError, setPeopleError] = useState("");
   const [authNeeded, setAuthNeeded] = useState(false);
@@ -250,14 +239,6 @@ export default function SkillSwap() {
       .then((data) => {
         if (cancelled) return;
         setPeople(data);
-        setKnownSkills((prev) => {
-          const set = new Set(prev);
-          data.forEach((p) => {
-            p.mentoring_skills?.forEach((s) => set.add(s));
-            p.learning_needs?.forEach((e) => e.skill_name && set.add(e.skill_name));
-          });
-          return [...set].sort();
-        });
       })
       .catch((err) => {
         if (!cancelled) {
@@ -302,44 +283,49 @@ export default function SkillSwap() {
 
   const reloadEntries = () => setEntriesTick((t) => t + 1);
 
-  const allSkills = useMemo(() => {
-    const merged = new Set([...knownSkills, ...skillFilter]);
-    return [...merged].sort();
-  }, [knownSkills, skillFilter]);
-
   const hasActiveFilters = Boolean(
-    search.trim() || params.get("search") || skillFilter.length > 0 || typeFilter !== "all"
+    search.trim() ||
+      params.get("search") ||
+      skillFilter.trim() ||
+      params.get("skill") ||
+      typeFilter !== "all"
   );
 
-  const updateUrlParams = useCallback((patch) => {
-    const next = {
-      tab: activeTab === "mine" ? "mine" : "",
-      search: params.get("search") || "",
-      skill: params.get("skill") || "",
-      type: params.get("type") || "",
-      ...patch,
-    };
-    const cleaned = Object.fromEntries(
-      Object.entries(next).filter(([, v]) => v && v !== "all")
-    );
-    setParams(cleaned, { replace: true });
-  }, [activeTab, params, setParams]);
+  const updateUrlParams = useCallback(
+    (patch) => {
+      const next = {
+        tab: activeTab === "mine" ? "mine" : "",
+        search: params.get("search") || "",
+        skill: params.get("skill") || "",
+        type: params.get("type") || "",
+        ...patch,
+      };
+      const cleaned = Object.fromEntries(
+        Object.entries(next).filter(([, v]) => v && v !== "all")
+      );
+      setParams(cleaned, { replace: true });
+    },
+    [activeTab, params, setParams]
+  );
 
   // Filter live while typing without requiring a manual Search click.
   useEffect(() => {
     if (activeTab !== "explore") return undefined;
-    const currentParam = params.get("search") || "";
-    const trimmed = search.trim();
-    if (trimmed === currentParam) return undefined;
+    const currentSearch = params.get("search") || "";
+    const currentSkill = params.get("skill") || "";
+    const trimmedSearch = search.trim();
+    const trimmedSkill = skillFilter.trim();
+    if (trimmedSearch === currentSearch && trimmedSkill === currentSkill) return undefined;
+
     const timer = window.setTimeout(() => {
-      updateUrlParams({ search: trimmed });
+      updateUrlParams({ search: trimmedSearch, skill: trimmedSkill });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [search, activeTab, params, updateUrlParams]);
+  }, [search, skillFilter, activeTab, params, updateUrlParams]);
 
   const handleClearFilters = () => {
     setSearch("");
-    setSkillFilter([]);
+    setSkillFilter("");
     setTypeFilter("all");
     updateUrlParams({ search: "", skill: "", type: "" });
   };
@@ -348,7 +334,7 @@ export default function SkillSwap() {
     e.preventDefault();
     updateUrlParams({
       search: search.trim(),
-      skill: skillFilter.join(","),
+      skill: skillFilter.trim(),
       type: typeFilter,
     });
   };
@@ -498,40 +484,17 @@ export default function SkillSwap() {
                   input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> },
                 }}
               />
-              <FormControl size="small" sx={{ minWidth: { md: 220 } }}>
-                <InputLabel id="skill-multi-label" shrink>مهارت</InputLabel>
-                <Select
-                  labelId="skill-multi-label"
-                  multiple
-                  displayEmpty
-                  value={skillFilter}
-                  label="مهارت"
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    const next = typeof value === "string" ? parseSkills(value) : value;
-                    setSkillFilter(next);
-                    updateUrlParams({ skill: next.join(",") });
-                  }}
-                  renderValue={(selected) =>
-                    selected.length === 0
-                      ? "همه مهارت‌ها"
-                      : selected.length <= 2
-                        ? selected.join("، ")
-                        : `${fa(selected.length)} مهارت انتخاب‌شده`
-                  }
-                >
-                  {allSkills.length === 0 ? (
-                    <MenuItem disabled>مهارتی ثبت نشده است</MenuItem>
-                  ) : (
-                    allSkills.map((s) => (
-                      <MenuItem key={s} value={s}>
-                        <Checkbox checked={skillFilter.includes(s)} size="small" />
-                        <ListItemText primary={s} />
-                      </MenuItem>
-                    ))
-                  )}
-                </Select>
-              </FormControl>
+              <TextField
+                size="small"
+                label="مهارت"
+                placeholder="مثلاً React یا Python"
+                value={skillFilter}
+                onChange={(e) => setSkillFilter(e.target.value)}
+                slotProps={{
+                  inputLabel: { shrink: true },
+                }}
+                sx={{ minWidth: { md: 220 } }}
+              />
               <TextField
                 select
                 size="small"
