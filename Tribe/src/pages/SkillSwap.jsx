@@ -180,11 +180,28 @@ function PersonCard({ person, onOpen }) {
         </Box>
       )}
 
-      <Box sx={{ mt: "auto", pt: 1 }}>
-        <Button fullWidth variant="outlined" onClick={() => onOpen(person)} sx={{ borderColor: BORDER, color: NAVY }}>
+      <Box sx={{ mt: "auto", pt: 1.5, borderTop: `1px solid ${BORDER}` }}>
+        <Button
+          fullWidth
+          variant="contained"
+          onClick={() => onOpen(person)}
+          sx={{
+            bgcolor: NAVY,
+            color: "#FFFFFF",
+            borderRadius: 2,
+            py: 1,
+            fontWeight: 700,
+            boxShadow: "none",
+            "&:hover": {
+              bgcolor: "#0E2452",
+              boxShadow: "none",
+            },
+          }}
+        >
           مشاهده جزئیات
         </Button>
       </Box>
+
     </Card>
   );
 }
