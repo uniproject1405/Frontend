@@ -6,14 +6,8 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
-  FormControl,
   InputAdornment,
-  InputLabel,
-  ListItemText,
   MenuItem,
-  OutlinedInput,
-  Select,
   Stack,
   TextField,
   Typography,
@@ -42,20 +36,23 @@ export default function ExploreProjects() {
   const urlSkill = params.get('skill') || '';
   const urlStatus = params.get('status') || '';
 
-  const selectedSkills = urlSkill
-    ? urlSkill.split(',').map(item => item.trim()).filter(Boolean)
-    : [];
-
   const [input, setInput] = useState(urlSearch);
   const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
+  const [skillInput, setSkillInput] = useState(urlSkill);
+  const [prevUrlSkill, setPrevUrlSkill] = useState(urlSkill);
+
   const [projects, setProjects] = useState([]);
-  const [skills, setSkills] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   if (urlSearch !== prevUrlSearch) {
     setPrevUrlSearch(urlSearch);
     setInput(urlSearch);
+  }
+
+  if (urlSkill !== prevUrlSkill) {
+    setPrevUrlSkill(urlSkill);
+    setSkillInput(urlSkill);
   }
 
   const setFilter = patch => {
@@ -76,12 +73,14 @@ export default function ExploreProjects() {
 
   // Filter live as the user types without waiting for Submit.
   useEffect(() => {
-    const trimmed = input.trim();
-    if (trimmed === urlSearch) return undefined;
+    const trimmedSearch = input.trim();
+    const trimmedSkill = skillInput.trim();
+    if (trimmedSearch === urlSearch && trimmedSkill === urlSkill) return undefined;
+
     const timer = window.setTimeout(() => {
       const next = {
-        search: trimmed,
-        skill: urlSkill,
+        search: trimmedSearch,
+        skill: trimmedSkill,
         status: urlStatus,
       };
       setParams(
@@ -92,20 +91,7 @@ export default function ExploreProjects() {
       );
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [input, urlSearch, urlSkill, urlStatus, setParams]);
-
-  // Load skill options once
-  useEffect(() => {
-    getExploreProjects()
-      .then(all => {
-        setSkills(
-          [...new Set(
-            all.flatMap(project => project.requiredSkills || [])
-          )].sort()
-        );
-      })
-      .catch(() => setSkills([]));
-  }, []);
+  }, [input, skillInput, urlSearch, urlSkill, urlStatus, setParams]);
 
   // Reload projects whenever a filter changes
   const search = urlSearch;
@@ -143,11 +129,12 @@ export default function ExploreProjects() {
 
   const onSearch = event => {
     event.preventDefault();
-    setFilter({ search: input.trim() });
+    setFilter({ search: input.trim(), skill: skillInput.trim() });
   };
 
   const clearFilters = () => {
     setInput('');
+    setSkillInput('');
     setParams({}, { replace: true });
   };
 
@@ -224,33 +211,17 @@ export default function ExploreProjects() {
             mt: 2,
           }}
         >
-          <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
-            <InputLabel id="explore-skills-label" shrink>
-              مهارت‌های موردنیاز
-            </InputLabel>
-            <Select
-              labelId="explore-skills-label"
-              multiple
-              displayEmpty
-              value={selectedSkills}
-              onChange={event => {
-                const value = event.target.value;
-                const nextList = typeof value === 'string' ? value.split(',') : value;
-                setFilter({ skill: nextList.join(',') });
-              }}
-              input={<OutlinedInput notched label="مهارت‌های موردنیاز" />}
-              renderValue={selected =>
-                selected.length === 0 ? 'همه مهارت‌ها' : selected.join('، ')
-              }
-            >
-              {skills.map(item => (
-                <MenuItem key={item} value={item}>
-                  <Checkbox size="small" checked={selectedSkills.includes(item)} />
-                  <ListItemText primary={item} />
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <TextField
+            size="small"
+            label="مهارت‌های موردنیاز"
+            placeholder="مثلاً React یا Python"
+            value={skillInput}
+            onChange={event => setSkillInput(event.target.value)}
+            slotProps={{
+              inputLabel: { shrink: true },
+            }}
+            sx={{ flex: 1, minWidth: 0 }}
+          />
 
           <TextField
             select
