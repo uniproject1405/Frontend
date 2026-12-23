@@ -14,8 +14,9 @@ import { ProjectImagePicker, ProjectTypeField } from "../components/ProjectImage
 import { createProject } from "../services/projectService";
 import { validateProject, validateProjectStep } from "../utils/projectValidation";
 import { fa } from "../utils/fa";
+import { projectTypeLabel, validateCustomProjectType } from "../utils/projectTypes";
 
-const EMPTY = { project_type: "", title: "", goal: "", description: "", requiredSkills: "", capacity: "" };
+const EMPTY = { project_type: "", custom_project_type: "", title: "", goal: "", description: "", requiredSkills: "", capacity: "" };
 const STEPS = ["اطلاعات پایه", "معرفی پروژه", "تیم و مهارت‌ها", "بازبینی"];
 const NAVY = "#071739";
 const BLUE = "#4B6382";
@@ -117,12 +118,15 @@ function CreateProject({ open = true, onClose, onCreated }) {
   }
 
   function fieldErrors(data, currentStep) {
-    if (currentStep === 3) return validateProject(data);
+    const categoryError = validateCustomProjectType(data.project_type, data.custom_project_type);
+    const categoryErrors = categoryError ? { custom_project_type: categoryError } : {};
+    if (currentStep === 3) return { ...validateProject(data), ...categoryErrors };
     // Preserve existing validation rules even though the design has four visual steps.
     const source = validateProjectStep(data, currentStep === 2 ? 1 : 0);
     const names = currentStep === 0 ? ["title", "goal"]
       : currentStep === 1 ? ["description"] : ["requiredSkills", "capacity"];
-    return Object.fromEntries(Object.entries(source).filter(([name]) => names.includes(name)));
+    return { ...Object.fromEntries(Object.entries(source).filter(([name]) => names.includes(name))),
+      ...(currentStep === 1 ? categoryErrors : {}) };
   }
 
   async function next(event) {
@@ -138,11 +142,15 @@ function CreateProject({ open = true, onClose, onCreated }) {
     const invalid = fieldErrors(data, step);
     setErrors(invalid);
     const first = Object.keys(invalid).find((key) => invalid[key]);
-    if (first) { refs.current[first]?.focus(); return; }
+    if (first) {
+      if (step === 3 && invalid.custom_project_type) setStep(1);
+      refs.current[first]?.focus(); return;
+    }
     if (step < 3) { setStep((s) => s + 1); return; }
     setSubmitting(true);
     try {
-      await createProject({ ...data, image, requiredSkills: finalSkills, capacity: Number(data.capacity) });
+      await createProject({ ...data, custom_project_type: data.project_type === "other" ? data.custom_project_type.trim() : "",
+        image, requiredSkills: finalSkills, capacity: Number(data.capacity) });
       setSaved(true);
       if (onCreated) await onCreated();
       finishClose();
@@ -288,7 +296,8 @@ function CreateProject({ open = true, onClose, onCreated }) {
                 {input("title", "عنوان پروژه", "مثلاً: دستیار هوشمند مطالعه", 80)}
                 {input("goal", "هدف پروژه", "می‌خواهید به چه هدفی برسید؟", 160)}
               </>}
-              {step === 1 && <ProjectTypeField value={form.project_type} onChange={e => setForm(old => ({...old, project_type:e.target.value}))} />}
+              {step === 1 && <ProjectTypeField value={form.project_type} onChange={change}
+                custom={form.custom_project_type} error={errors.custom_project_type} disabled={submitting} />}
               {step === 1 && <ProjectImagePicker title={form.title} value={image} onChange={setImage} disabled={submitting} />}
               {step === 1 && input("description", "توضیحات پروژه", "ایده و جزئیات پروژه خود را شرح دهید...", 1000,
                 { multiline: true, minRows: 4, maxRows: 7 })}
@@ -371,9 +380,9 @@ function CreateProject({ open = true, onClose, onCreated }) {
               </>}
               {step === 3 && <ProjectImagePicker title={form.title} value={image} onChange={setImage} disabled={submitting} />}
               {step === 3 && <Box sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: "#FFFFFF", border: `1px solid ${BORDER}`, borderRadius: 2 }}>
-                {[["عنوان پروژه", form.title], ["هدف پروژه", form.goal], ["توضیحات", form.description],
+                {[["عنوان پروژه", form.title], ["هدف پروژه", form.goal], ["دسته‌بندی", projectTypeLabel(form.project_type, form.custom_project_type)], ["توضیحات", form.description],
                   ["مهارت‌های موردنیاز", skills.join("، ")], ["ظرفیت تیم", form.capacity ? `${fa(form.capacity)} عضو` : ""]].map(([label, value], index) => (
-                  <Box key={label} sx={{ py: 1.1, borderBottom: index === 4 ? 0 : `1px solid ${BORDER}` }}>
+                  <Box key={label} sx={{ py: 1.1, borderBottom: index === 5 ? 0 : `1px solid ${BORDER}` }}>
                     <Typography sx={{ fontSize: 11, color: BLUE, fontWeight: 600 }}>{label}</Typography>
                     <Typography sx={{ fontSize: 13.5, color: NAVY, mt: .3, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
                       {value || "—"}

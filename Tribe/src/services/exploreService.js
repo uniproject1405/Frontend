@@ -133,6 +133,7 @@ function buildParams({
   search = '',
   skill = '',
   status = '',
+  project_type = '',
 } = {}) {
   const params = new URLSearchParams();
 
@@ -143,6 +144,10 @@ function buildParams({
   // Backend expects skill name, not database ID.
   if (skill) {
     params.set('skill', skill);
+  }
+
+  if (project_type) {
+    params.set('project_type', project_type);
   }
 
   // Backend accepts only open and closed.
