@@ -63,9 +63,20 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
 
   const submit = async e => {
     e.preventDefault();
-    if (!validate()) return;
-    setSaving(true);
+
     setSaveError('');
+
+    if (
+      form.availableToHelp.enabled &&
+      !form.availableToHelp.note.trim()
+    ) {
+      setSaveError('لطفاً حداقل یک مورد از زمینه‌هایی که می‌توانید کمک کنید وارد کنید.');
+      return;
+    }
+
+    if (!validate()) return;
+
+    setSaving(true);
     try {
       await onSave({
         ...form,
@@ -191,10 +202,46 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
                 control={<Switch checked={form.availableToHelp.enabled} onChange={e => setIn('availableToHelp', 'enabled', e.target.checked)} />}
                 label="آماده‌ی کمک به دیگران هستم"
               />
-              <TextField
-                fullWidth size="small" multiline minRows={2} label="توضیح (در چه زمینه‌ای کمک می‌کنید)"
-                disabled={!form.availableToHelp.enabled} value={form.availableToHelp.note}
-                onChange={e => setIn('availableToHelp', 'note', e.target.value)} slotProps={{ htmlInput: { maxLength: 200 } }}
+              <Autocomplete
+                multiple
+                freeSolo
+                options={[]}
+                value={
+                  form.availableToHelp.note
+                    ? form.availableToHelp.note.split('\n').filter(Boolean)
+                    : []
+                }
+                disabled={!form.availableToHelp.enabled}
+                onChange={(_, value) =>
+                  setIn(
+                    'availableToHelp',
+                    'note',
+                    [...new Set(value.map(v => v.trim()).filter(Boolean))].join('\n')
+                  )
+                }
+                renderValue={(value, getItemProps) =>
+                  value.map((option, index) => {
+                    const { key, ...itemProps } = getItemProps({ index });
+                    return (
+                      <Chip
+                        key={key}
+                        label={option}
+                        size="small"
+                        {...itemProps}
+                      />
+                    );
+                  })
+                }
+                renderInput={params => (
+                  <TextField
+                    {...params}
+                    fullWidth
+                    size="small"
+                    label="در چه زمینه‌هایی می‌توانم کمک کنم؟"
+                    placeholder="عبارت را وارد کنید و Enter بزنید"
+                    helperText="برای ثبت هر مورد Enter بزنید."
+                  />
+                )}
               />
             </Box>
 

@@ -7,6 +7,7 @@ import {
   Avatar,
   Box,
   Button,
+  Chip,
   Divider,
   Snackbar,
   Stack,
@@ -305,9 +306,8 @@ export default function Profile() {
                     </Typography>
                   )}
 
-                  {(contactLinks.length > 0 || p.openToCollab.enabled || p.availableToHelp.enabled) && (
+                  {(contactLinks.length > 0 || p.availableToHelp.enabled) && (
                     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center', mt: 2 }}>
-                      {p.openToCollab.enabled && <StatusBadge color={BADGE_COLLAB}>آماده‌ی همکاری</StatusBadge>}
                       {p.availableToHelp.enabled && <StatusBadge color={BADGE_HELP}>آماده‌ی کمک به دیگران</StatusBadge>}
                       {contactLinks.map(([label, href, isMail]) => (
                         <Button
@@ -466,24 +466,6 @@ export default function Profile() {
                     </Typography>
                   ) : (
                     <Stack spacing={2.5} sx={{ alignItems: 'flex-start' }}>
-                      {p.openToCollab.enabled && (
-                        <Box>
-                          <StatusBadge color={BADGE_COLLAB}>
-                            آماده‌ی همکاری
-                          </StatusBadge>
-
-                          {p.openToCollab.note && (
-                            <Typography
-                              variant="body2"
-                              color="text.secondary"
-                              sx={{ lineHeight: 1.9, mt: 1.25 }}
-                            >
-                              {p.openToCollab.note}
-                            </Typography>
-                          )}
-                        </Box>
-                      )}
-
                       {p.availableToHelp.enabled && (
                         <Box>
                           <StatusBadge color={BADGE_HELP}>
@@ -491,13 +473,30 @@ export default function Profile() {
                           </StatusBadge>
 
                           {p.availableToHelp.note && (
-                            <Typography
-                              variant="body2"
-                              color="text.secondary"
-                              sx={{ lineHeight: 1.9, mt: 1.25 }}
+                            <Stack
+                              direction="row"
+                              spacing={1}
+                              useFlexGap
+                              flexWrap="wrap"
+                              sx={{ mt: 1.25 }}
                             >
-                              {p.availableToHelp.note}
-                            </Typography>
+                              {p.availableToHelp.note
+                                .split('\n')
+                                .filter(Boolean)
+                                .map((topic, index) => (
+                                  <Chip
+                                    key={index}
+                                    label={topic}
+                                    size="small"
+                                    variant="outlined"
+                                    sx={{
+                                      borderColor: BEIGE,
+                                      color: NAVY,
+                                      borderRadius: 2,
+                                    }}
+                                  />
+                                ))}
+                            </Stack>
                           )}
                         </Box>
                       )}
