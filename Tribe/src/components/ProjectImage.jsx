@@ -4,6 +4,7 @@ import { Alert, Box, Button, Stack, TextField, Typography } from "@mui/material"
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import "./discovery.css";
 import { BASE_URL } from "../services/apiClient";
+import { PROJECT_TYPES } from "../utils/projectTypes";
 
 function imageUrl(src) {
   if (!src) return "";
@@ -35,18 +36,25 @@ export function ProjectImage({ project, src, title, sx, fit = "cover", children,
   );
 }
 
-export function ProjectTypeField({ value, onChange, disabled, custom }) {
+export function ProjectTypeField({ value, onChange, disabled, custom = "", error = "" }) {
   return (
-    <TextField select fullWidth size="small" label="نوع پروژه (اختیاری)" name="project_type"
-      value={value} onChange={onChange} disabled={disabled}
-      slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
-      <option value="">مشخص نشده</option>
-      <option value="startup">استارتاپ</option>
-      <option value="learning">یادگیری</option>
-      <option value="research">پژوهش</option>
-      <option value="personal">پروژه شخصی</option>
-      {custom && <option value="other">{custom}</option>}
-    </TextField>
+    <Stack spacing={1.5}>
+      <TextField select fullWidth size="small" label="دسته‌بندی پروژه (اختیاری)" name="project_type"
+        value={value} onChange={onChange} disabled={disabled}
+        slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
+        <option value="">مشخص نشده</option>
+        {PROJECT_TYPES.map(option => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
+      </TextField>
+      {value === "other" && (
+        <TextField fullWidth size="small" name="custom_project_type"
+          label="نوع دیگر پروژه" value={custom} onChange={onChange}
+          disabled={disabled} required error={Boolean(error)}
+          helperText={error || "نوع پروژه را به انگلیسی وارد کنید (مثلاً Art یا Open Source)."}
+          slotProps={{ htmlInput: { maxLength: 100, dir: "ltr" } }} />
+      )}
+    </Stack>
   );
 }
 
