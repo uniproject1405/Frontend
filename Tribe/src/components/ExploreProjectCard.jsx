@@ -1,36 +1,17 @@
+import { BASE_URL } from '../services/apiClient';
+import { Avatar, Button } from '@mui/material';
 import { Link } from 'react-router';
-import {
-  Box,
-  Button,
-  Card,
-  CardActionArea,
-  Stack,
-  Typography,
-} from '@mui/material';
-
-import CodeIcon from '@mui/icons-material/Code';
-import ScienceIcon from '@mui/icons-material/Science';
-import MenuBookIcon from '@mui/icons-material/MenuBook';
-
-import {
-  CapacityMeter,
-  CreatorRow,
-  SkillChips,
-  StatusChip,
-} from './projectParts';
-
+import { fa } from '../utils/fa';
 import { ProjectImage } from './ProjectImage';
 import './discovery.css';
 
-const NAVY = '#071739';
-
-const TYPES = {
-  startup: { label: 'استارتاپ', Icon: CodeIcon },
-  development: { label: 'توسعه نرم‌افزار', Icon: CodeIcon },
-  learning: { label: 'یادگیری', Icon: MenuBookIcon },
-  research: { label: 'پژوهش و علم', Icon: ScienceIcon },
-  academic: { label: 'دانشگاهی', Icon: MenuBookIcon },
-  personal: { label: 'پروژه شخصی', Icon: CodeIcon },
+const types = {
+  startup: 'استارتاپ',
+  learning: 'یادگیری',
+  research: 'پژوهش و علم',
+  personal: 'پروژه شخصی',
+  academic: 'دانشگاهی',
+  development: 'توسعه نرم‌افزار',
 };
 
 export default function ExploreProjectCard({
@@ -43,208 +24,200 @@ export default function ExploreProjectCard({
     id,
     title,
     type = project.project_type,
-    description = '',
-    requiredSkills = [],
+    creator,
+    status,
     capacity = 0,
     accepted = 0,
-    remaining,
+    requiredSkills = [],
     openRoles = [],
-    status,
-    creator,
   } = project;
 
-  const available =
-    remaining == null
-      ? Math.max(
-          Number(project.remaining_capacity ?? capacity) -
-            Number(accepted),
-          0
-        )
-      : Math.max(Number(remaining) || 0, 0);
+  const left = Math.max(
+    0,
+    Number(
+      project.remaining ??
+      project.remaining_capacity ??
+      (capacity - accepted)
+    ) || 0
+  );
 
-  const typeInfo = TYPES[type];
+  const open = status === 'open' && left > 0;
+
+  const name =
+    creator?.name ||
+    creator?.username ||
+    'عضو Tribe';
+
+  const avatar =
+    creator?.avatar ||
+    creator?.avatarUrl ||
+    creator?.avatar_url;
+
+  const avatarUrl =
+    typeof avatar === 'string'
+      ? avatar.startsWith('/') && !avatar.startsWith('//')
+        ? `${BASE_URL.replace(/\/$/, '')}${avatar}`
+        : avatar
+      : undefined;
+
   const kind =
     project.customType ||
     project.custom_project_type ||
-    typeInfo?.label ||
+    types[type] ||
     'پروژه';
 
-  const goal = project.goal || '';
+  const category = (
+    <span className="td-kind" title={kind}>
+      <bdi>{kind}</bdi>
+    </span>
+  );
+
+  const badge = (
+    <span className={'td-status' + (open ? ' active' : '')}>
+      {open
+        ? 'در حال جذب عضو'
+        : left > 0
+          ? 'جذب عضو بسته است'
+          : 'تیم تکمیل است'}
+    </span>
+  );
 
   return (
-    <Card
-      variant="outlined"
-      sx={{
-        height: '100%',
-        borderRadius: 3,
-        overflow: 'hidden',
-        transition: 'box-shadow .2s',
-        '&:hover': {
-          boxShadow: '0 12px 30px rgba(7,23,57,.12)',
-        },
-      }}
+    <Link
+      className="td-card"
+      to={`/projects/${encodeURIComponent(id)}`}
+      state={originTrail ? { trail: originTrail } : undefined}
     >
-      <CardActionArea
-        component={Link}
-        to={`/projects/${encodeURIComponent(id)}`}
-        state={originTrail ? { trail: originTrail } : undefined}
-        sx={{
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'stretch',
-          justifyContent: 'flex-start',
-        }}
+      <ProjectImage
+        project={project}
+        src={project.image}
+        title={title}
       >
-        <Box sx={{ width: '100%' }}>
-          <ProjectImage
-            project={project}
-            src={project.image}
-            title={title}
-          >
-            <span
-              className={
-                'td-status' +
-                (status === 'open' && available > 0 ? ' active' : '')
-              }
-            >
-              {status === 'open' && available > 0
-                ? 'در حال جذب عضو'
-                : available > 0
-                  ? 'جذب عضو بسته است'
-                  : 'تیم تکمیل است'}
-            </span>
-          </ProjectImage>
-        </Box>
+        <span className="td-badges">
+          {badge}
+          {category}
+        </span>
+      </ProjectImage>
 
-        <Box sx={{ p: 2.5, width: '100%', boxSizing: 'border-box' }}>
-          <Stack spacing={1} sx={{ mb: 2 }}>
-            <CreatorRow creator={creator} />
-            <Box>
-              <StatusChip status={status} full={available === 0} />
-            </Box>
-          </Stack>
-
-          {typeInfo ? (
-            <Stack
-              direction="row"
-              spacing={1}
-              sx={{
-                alignItems: 'center',
-                color: 'text.secondary',
-                mb: 1,
-              }}
-            >
-              <typeInfo.Icon fontSize="small" />
-              <Typography
-                variant="overline"
-                sx={{ letterSpacing: 0, fontWeight: 600 }}
-              >
-                {kind}
-              </Typography>
-            </Stack>
-          ) : (
-            <Typography
-              variant="overline"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              {kind}
-            </Typography>
-          )}
-
-          <Typography
-            variant="h6"
-            dir="auto"
+      <div className="td-body">
+        <div className="td-foot">
+          <Avatar
+            src={avatarUrl}
+            alt={name}
             sx={{
-              fontWeight: 700,
-              color: NAVY,
-              lineHeight: 1.5,
-              mb: 1,
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
+              width: 32,
+              height: 32,
+              fontSize: 13,
+              bgcolor: '#f8e9d8',
+              color: '#79512f',
+              flexShrink: 0,
             }}
           >
-            {title}
-          </Typography>
+            {name
+              .trim()
+              .split(/\s+/)
+              .map(w => w[0])
+              .join('')
+              .slice(0, 2)}
+          </Avatar>
 
-          {showGoal && goal && goal !== description && (
-            <Typography
-              variant="body2"
-              dir="auto"
-              color="text.secondary"
-              sx={{ mb: 1 }}
-            >
-              {goal}
-            </Typography>
+          <span className="td-owner">
+            <bdi>{name}</bdi>
+
+            <small>
+              {creator?.username ? (
+                <bdi dir="ltr">@{creator.username}</bdi>
+              ) : (
+                creator?.role || 'ایجادکننده‌ی پروژه'
+              )}
+            </small>
+          </span>
+        </div>
+
+        <div className="td-meta">
+          {badge}
+          {category}
+        </div>
+
+        <h3 dir="auto">{title}</h3>
+
+        {showGoal &&
+          project.goal &&
+          project.goal !== project.description && (
+            <p dir="auto">{project.goal}</p>
           )}
 
-          {(description || (!showGoal && goal)) && (
-            <Typography
-              variant="body2"
-              dir="auto"
-              color="text.secondary"
-              sx={{
-                lineHeight: 1.9,
-                mb: 2,
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-              }}
-            >
-              {description || goal}
-            </Typography>
-          )}
+        {(project.description ||
+          (!showGoal && project.goal)) && (
+          <p dir="auto">
+            {project.description || project.goal}
+          </p>
+        )}
 
-          <SkillChips skills={requiredSkills} max={4} />
+        {requiredSkills.length > 0 && (
+          <div className="td-tags">
+            {requiredSkills.slice(0, 4).map(s => (
+              <bdi key={s}>{s}</bdi>
+            ))}
 
-          <Box sx={{ mt: 'auto', pt: 2 }}>
-            {note && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ mb: 1 }}
+            {requiredSkills.length > 4 && (
+              <bdi
+                dir="ltr"
+                title={requiredSkills.slice(4).join('، ')}
               >
-                {note}
-              </Typography>
+                +{fa(requiredSkills.length - 4)}
+              </bdi>
             )}
+          </div>
+        )}
 
-            <CapacityMeter
-              accepted={accepted}
-              capacity={capacity}
-              sx={{ mb: 2 }}
-            />
+        {note && <small>{note}</small>}
 
-            {available > 0 && openRoles.length > 0 && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                noWrap
-                sx={{ mb: 2 }}
-              >
-                {openRoles.join('، ')}
-              </Typography>
-            )}
+        {left > 0 && openRoles.length > 0 && (
+          <small>{openRoles.join('، ')}</small>
+        )}
 
-            <Button
-              component="span"
-              fullWidth
-              variant="outlined"
-              sx={{
-                color: NAVY,
-                borderColor: NAVY,
-                textTransform: 'none',
-                fontSize: 15,
-              }}
-            >
-              مشاهده جزئیات
-            </Button>
-          </Box>
-        </Box>
-      </CardActionArea>
-    </Card>
+        <div className="td-capacity">
+          <div>
+            <span>
+              {fa(accepted)} نفر از {fa(capacity)} ظرفیت
+            </span>
+
+            <strong>
+              {fa(left)} جایگاه خالی
+            </strong>
+          </div>
+
+          <progress
+            aria-label="ظرفیت پرشده"
+            max={Math.max(1, Number(capacity) || 0)}
+            value={Math.max(0, Number(accepted) || 0)}
+          />
+        </div>
+
+        <div style={{ marginTop: 10 }}>
+          <Button
+            component="span"
+            fullWidth
+            variant="contained"
+            disableElevation
+            sx={{
+              color: '#fff',
+              bgcolor: '#0B2141',
+              borderRadius: '10px',
+              fontWeight: 700,
+              minHeight: 40,
+              textTransform: 'none',
+              fontSize: 15,
+              '&:hover, .td-card:focus-visible &': {
+                bgcolor: '#16365F',
+              },
+            }}
+          >
+            مشاهده جزئیات
+          </Button>
+        </div>
+      </div>
+    </Link>
   );
 }
