@@ -50,17 +50,17 @@ const NAV_AUTH = [
 ];
 
 // آیکون حباب دوگانه کامل با رنگ‌های پالت Tribe
-function TelegramChatIcon({ size = 24, frontColor = NAVY, backColor = BACK_BUBBLE }) {
+function TelegramChatIcon({ size = 28, frontColor = ICON_COLOR, backColor = BACK_BUBBLE }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox="1.5 4.8 21 15.2"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       style={{ display: 'block' }}
     >
-      {/* حباب عقبی (کامل و بدون بریدگی) */}
+      {/* حباب عقبی */}
       <path
         d="M15 5.2C11.13 5.2 8 7.89 8 11.2C8 14.51 11.13 17.2 15 17.2C16.12 17.2 17.18 16.97 18.12 16.56L21.3 17.7L20.42 15.05C21.41 13.99 22 12.65 22 11.2C22 7.89 18.87 5.2 15 5.2Z"
         fill={backColor}
@@ -151,31 +151,31 @@ function UserMenu() {
 
   return (
     <>
-      <IconButton onClick={() => navigate('/chat')} aria-label="گفت‌وگو و مذاکره" sx={{ color: NAVY }}>
-        <Badge
-          badgeContent={faCount(chatUnread)}
-          invisible={!chatUnread}
-          sx={{
-            '& .MuiBadge-badge': {
-              bgcolor: NAVY,
-              color: '#fff',
-              fontWeight: 700,
-              fontSize: '0.68rem',
-              minWidth: 18,
-              height: 18,
-              padding: '0 4px',
-              borderRadius: '999px',
-              border: '2px solid #fff',
-              top: -2,
-              right: -4,
-              left: 'auto',
-              transform: 'none',
-            },
-          }}
-        >
-          <TelegramChatIcon size={24} frontColor={NAVY} backColor={BACK_BUBBLE} />
-        </Badge>
-      </IconButton>
+<IconButton onClick={() => navigate('/chat')} aria-label="گفت‌وگو و مذاکره" sx={{ color: ICON_COLOR }}>
+  <Badge
+    badgeContent={faCount(chatUnread)}
+    invisible={!chatUnread}
+    sx={{
+      '& .MuiBadge-badge': {
+        bgcolor: ICON_COLOR,
+        color: '#fff',
+        fontWeight: 700,
+        fontSize: '0.68rem',
+        minWidth: 18,
+        height: 18,
+        padding: '0 4px',
+        borderRadius: '999px',
+        border: '2px solid #fff',
+        top: -2,
+        right: -4,
+        left: 'auto',
+        transform: 'none',
+      },
+    }}
+  >
+    <TelegramChatIcon size={28} frontColor={ICON_COLOR} backColor={BACK_BUBBLE} />
+  </Badge>
+</IconButton>
       <IconButton onClick={(e) => setBell(e.currentTarget)} aria-label="اعلان‌ها" sx={{ color: ICON_COLOR }}>
         <Badge badgeContent={faCount(unread)} invisible={!unread} color="error">
           <NotificationsNoneIcon />
