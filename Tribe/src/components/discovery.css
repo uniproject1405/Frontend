@@ -99,3 +99,153 @@
 .td-body{padding:16px}
 .td-view1 .td-cover,.td-view2 .td-cover{max-width:28%}
 }
+/* Final project card refinements */
+
+.td-card > .td-cover {
+  height: clamp(128px, 11vw, 160px);
+}
+
+.td-card .td-body {
+  padding: 10px 14px 12px;
+}
+
+.td-card .td-foot {
+  gap: 8px;
+  margin-bottom: 4px;
+  flex-wrap: nowrap;
+}
+
+.td-card h3 {
+  font-size: 18px;
+  line-height: 1.6;
+  margin: 4px 0;
+}
+
+.td-card p {
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 8px;
+}
+
+.td-card .td-tags {
+  gap: 5px;
+  font-size: 12px;
+}
+
+.td-card .td-tags bdi {
+  padding: 3px 9px;
+}
+
+.td-badges {
+  z-index: 2;
+  min-width: 0;
+}
+
+.td-badges .td-status {
+  flex-shrink: 0;
+}
+
+.td-badges .td-kind {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-kind bdi {
+  display: inline;
+}
+
+.td-meta .td-kind {
+  display: inline-block;
+  max-width: 100%;
+  background: #edf1f6;
+  color: #193253;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-card .td-meta {
+  display: none;
+}
+
+.td-view1 .td-card > .td-cover {
+  height: auto;
+  width: 32%;
+  border-radius: 13px;
+}
+
+.td-view1 .td-card .td-body {
+  padding: 8px 18px;
+}
+
+.td-view2 .td-card > .td-cover {
+  width: 100px;
+  height: 88px;
+  border-radius: 12px;
+}
+
+.td-view2 .td-card .td-badges {
+  display: none;
+}
+
+.td-view2 .td-card .td-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.td-view2 .td-card .td-body {
+  padding: 4px 18px;
+}
+
+.td-view2 .td-card h3 {
+  font-size: 17px;
+}
+
+.td-card:focus-visible {
+  outline: 2px solid #45688c;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .td-card .td-body {
+    padding: 10px 12px;
+  }
+
+  .td-view1 .td-card > .td-cover {
+    width: 26%;
+  }
+
+  .td-view1 .td-card .td-badges {
+    display: none;
+  }
+
+  .td-view1 .td-card .td-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  .td-view2 .td-card > .td-cover {
+    width: 68px;
+    height: 68px;
+  }
+
+  .td-view1 .td-card .td-body,
+  .td-view2 .td-card .td-body {
+    padding: 4px 10px 4px 0;
+  }
+
+  .td-view1 .td-card h3,
+  .td-view2 .td-card h3 {
+    font-size: 16px;
+  }
+}
