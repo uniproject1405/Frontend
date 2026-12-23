@@ -8,18 +8,12 @@ import {
   Container,
   Divider,
   IconButton,
-  ListItemIcon,
-  ListItemText,
   Menu,
   MenuItem,
   Stack,
   Typography,
 } from '@mui/material';
-import SendOutlinedIcon from '@mui/icons-material/SendOutlined';
-import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
-import LogoutIcon from '@mui/icons-material/Logout';
 import MenuIcon from '@mui/icons-material/Menu';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import TribeLogo from './TribeLogo';
@@ -29,10 +23,8 @@ import { useHeaderIdentity } from '../services/profileService';
 import { useNotifications, markAllRead, markRead } from '../services/notificationService';
 import { fetchConversations, fetchUnreadCount, useChatList } from '../services/chatService';
 import NotificationRow from './NotificationRow';
-import { useMyStats } from '../services/membershipService';
-import { fa, faCount } from '../utils/fa';
+import { faCount } from '../utils/fa';
 import { useAuth } from '../hooks/useAuth.js';
-import { useLogout } from '../hooks/useLogout.js';
 
 const NAVY = '#071739';
 const ICON_COLOR = '#4B6382';
@@ -100,14 +92,11 @@ function HeaderNavLink({ label, to, end }) {
   );
 }
 
-// Bell (notification popover) + avatar menu for signed-in users
+// Bell (notification popover) + direct profile avatar link for signed-in users
 function UserMenu() {
   const [bell, setBell] = useState(null);
-  const [anchor, setAnchor] = useState(null);
   const { user } = useAuth();
-  const logout = useLogout();
   const navigate = useNavigate();
-  const stats = useMyStats();
   const { items: notes, unread } = useNotifications();
   const { totalUnread: localChatUnread } = useChatList();
   const [apiChatUnread, setApiChatUnread] = useState(null);
@@ -140,22 +129,14 @@ function UserMenu() {
   }, []);
 
   const closeBell = () => setBell(null);
-  const close = () => setAnchor(null);
-  const go = (to) => () => { close(); navigate(to); };
-  const item = (to, Icon, label, note) => (
-    <MenuItem onClick={go(to)}>
-      <ListItemIcon><Icon fontSize="small" /></ListItemIcon>
-      <ListItemText primary={label} secondary={note} slotProps={{ secondary: { sx: { whiteSpace: 'normal' } } }} />
-    </MenuItem>
-  );
 
   return (
     <>
-<IconButton onClick={() => navigate('/chat')} aria-label="گفت‌وگو و مذاکره" sx={{ color: ICON_COLOR }}>
-  <Badge badgeContent={faCount(chatUnread)} invisible={!chatUnread} color="error">
-    <TelegramChatIcon size={24} frontColor={ICON_COLOR} backColor={BACK_BUBBLE} />
-  </Badge>
-</IconButton>
+      <IconButton onClick={() => navigate('/chat')} aria-label="گفت‌وگو و مذاکره" sx={{ color: ICON_COLOR }}>
+        <Badge badgeContent={faCount(chatUnread)} invisible={!chatUnread} color="error">
+          <TelegramChatIcon size={24} frontColor={ICON_COLOR} backColor={BACK_BUBBLE} />
+        </Badge>
+      </IconButton>
 
       <IconButton onClick={(e) => setBell(e.currentTarget)} aria-label="اعلان‌ها" sx={{ color: ICON_COLOR }}>
         <Badge badgeContent={faCount(unread)} invisible={!unread} color="error">
@@ -163,7 +144,13 @@ function UserMenu() {
         </Badge>
       </IconButton>
 
-      <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="منوی کاربر" size="small">
+      <IconButton
+        onClick={() => {
+          window.location.href = 'https://tribe.fpna.ir/profile';
+        }}
+        aria-label="پروفایل"
+        size="small"
+      >
         <Avatar
           src={profile.avatarUrl && !String(profile.avatarUrl).includes('default-avatar') ? profile.avatarUrl : undefined}
           sx={{ width: 36, height: 36, fontSize: 14, bgcolor: '#E3C39D', color: NAVY }}
@@ -185,26 +172,6 @@ function UserMenu() {
         <Divider />
         <MenuItem onClick={() => { closeBell(); navigate('/notifications'); }} sx={{ justifyContent: 'center', fontWeight: 600 }}>
           مشاهده همه اعلان‌ها
-        </MenuItem>
-      </Menu>
-
-      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close} slotProps={{ paper: { sx: { width: 260, maxWidth: 'calc(100vw - 24px)' } } }}>
-        <Box sx={{ px: 2, py: 1.5 }}>
-          <Typography sx={{ fontWeight: 700, wordBreak: 'break-word' }}>{profile.name}</Typography>
-          {profile.headline && <Typography variant="body2" color="text.secondary">{profile.headline}</Typography>}
-        </Box>
-        <Divider />
-        {item('/my-projects', FolderOpenOutlinedIcon, 'پروژه‌های من', stats.toReview > 0 ? `${fa(stats.toReview)} درخواست برای بررسی` : '')}
-        {item('/create-project', AddRoundedIcon, 'ساخت پروژه جدید')}
-        {item('/my-projects?tab=requests', SendOutlinedIcon, 'درخواست‌های ارسالی', stats.waiting > 0 ? `${fa(stats.waiting)} در انتظار` : '')}
-        {item('/chat', () => <TelegramChatIcon size={20} frontColor={NAVY} backColor={BACK_BUBBLE} />, 'گفت‌وگو و مذاکره', chatUnread > 0 ? `${fa(chatUnread)} پیام جدید` : '')}
-        {item('/notifications', NotificationsNoneIcon, 'اعلان‌ها', unread > 0 ? `${fa(unread)} خوانده‌نشده` : '')}
-        {item('/profile', PersonOutlineIcon, 'پروفایل')}
-
-        <Divider />
-        <MenuItem onClick={() => { close(); logout(); }}>
-          <ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
-          خروج
         </MenuItem>
       </Menu>
     </>
