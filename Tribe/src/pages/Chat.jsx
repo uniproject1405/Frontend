@@ -3,7 +3,6 @@ import { useSearchParams, useNavigate, Link as RouterLink } from "react-router";
 import {
   Alert,
   Avatar,
-  Badge,
   Box,
   Button,
   Card,
@@ -45,6 +44,10 @@ import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import CloseIcon from "@mui/icons-material/Close";
+import NotificationsOffOutlinedIcon from "@mui/icons-material/NotificationsOffOutlined";
+import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
+import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
+import PersonRemoveOutlinedIcon from "@mui/icons-material/PersonRemoveOutlined";
 
 import {
   useChatList,
@@ -61,10 +64,13 @@ import {
   respondToGroupInvitation,
   leaveGroup,
   formatChatTime,
+  toggleMuteConversation,
+  removeGroupMember,
+  toggleGroupAdmin,
 } from "../services/chatService";
 import { useAuth } from "../hooks/useAuth.js";
 import { useHeaderIdentity } from "../services/profileService";
-import { fa, faCount } from "../utils/fa";
+import { fa } from "../utils/fa";
 
 const cleanAvatar = (url) =>
   url && !String(url).includes("default-avatar") ? url : undefined;
@@ -118,7 +124,6 @@ export default function Chat() {
   // --- Group states ---
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [groupTitle, setGroupTitle] = useState("");
-  const [groupMaxMembers, setGroupMaxMembers] = useState(5000);
   const [groupAvatarFile, setGroupAvatarFile] = useState(null);
   const [creatingGroup, setCreatingGroup] = useState(false);
 
@@ -193,6 +198,10 @@ export default function Chat() {
 
   const isGroup = Boolean(activeConversation?.is_group);
   const isGroupMember = !isGroup || Boolean(activeConversation?.is_member);
+  const isMuted = Boolean(activeConversation?.is_muted);
+  const isCreator = Boolean(activeConversation?.is_creator);
+  const isAdmin = Boolean(activeConversation?.is_admin);
+  const adminIds = activeConversation?.admin_ids || [];
   const myInvitation = isGroup ? activeConversation?.my_invitation : null;
   const isPendingInvite = isGroup && !isGroupMember && Boolean(myInvitation);
 
@@ -374,15 +383,13 @@ export default function Chat() {
     setCreatingGroup(true);
     setChatError("");
     try {
-      const cap = Math.min(5000, Math.max(2, Number(groupMaxMembers) || 5000));
       const newGroup = await createGroup({
         title: groupTitle.trim(),
-        maxMembers: cap,
+        maxMembers: 5000,
         avatarFile: groupAvatarFile,
       });
       setCreateGroupOpen(false);
       setGroupTitle("");
-      setGroupMaxMembers(5000);
       setGroupAvatarFile(null);
       if (newGroup?.id) {
         setSelectedConvId(newGroup.id);
@@ -450,6 +457,53 @@ export default function Chat() {
       setChatSuccess("شما از گروه خارج شدید.");
     } catch (err) {
       setChatError(err?.message || "خروج از گروه انجام نشد.");
+    }
+  };
+
+  const handleToggleMute = async () => {
+    if (!activeConvId) return;
+    setHeaderMenuAnchor(null);
+    setChatError("");
+    try {
+      await toggleMuteConversation(activeConvId, !isMuted);
+      setChatSuccess(
+        !isMuted
+          ? "اعلان‌های این گفت‌وگو بی‌صدا شد."
+          : "اعلان‌های این گفت‌وگو فعال شد."
+      );
+    } catch (err) {
+      setChatError(err?.message || "تغییر وضعیت اعلان‌ها انجام نشد.");
+    }
+  };
+
+  const handleRemoveMember = async (member) => {
+    if (!activeConvId || !member?.id) return;
+    setInviteError("");
+    setInviteSuccess("");
+    try {
+      await removeGroupMember(activeConvId, member.id);
+      setInviteSuccess(
+        `${member.display_name || member.username} از گروه حذف شد.`
+      );
+    } catch (err) {
+      setInviteError(err?.message || "حذف عضو انجام نشد.");
+    }
+  };
+
+  const handleToggleAdmin = async (member, isMemberAdmin) => {
+    if (!activeConvId || !member?.id) return;
+    setInviteError("");
+    setInviteSuccess("");
+    try {
+      const action = isMemberAdmin ? "demote" : "promote";
+      await toggleGroupAdmin(activeConvId, member.id, action);
+      setInviteSuccess(
+        isMemberAdmin
+          ? `دسترسی ادمین از ${member.display_name || member.username} برداشته شد.`
+          : `${member.display_name || member.username} به عنوان ادمین انتخاب شد.`
+      );
+    } catch (err) {
+      setInviteError(err?.message || "تغییر نقش عضو انجام نشد.");
     }
   };
 
@@ -604,30 +658,54 @@ export default function Chat() {
                       }}
                     >
                       <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
-                        <Badge badgeContent={faCount(unread)} invisible={!unread} color="error" overlap="circular">
-                          <Avatar
-                            src={avatarSrc}
-                            sx={{
-                              width: 44,
-                              height: 44,
-                              bgcolor: convIsGroup ? NAVY : BEIGE,
-                              color: convIsGroup ? "#fff" : NAVY,
-                              fontWeight: 700,
-                              fontSize: 17,
-                            }}
-                          >
-                            {convIsGroup && !avatarSrc ? <GroupsOutlinedIcon fontSize="small" /> : initial}
-                          </Avatar>
-                        </Badge>
+                        <Avatar
+                          src={avatarSrc}
+                          sx={{
+                            width: 44,
+                            height: 44,
+                            bgcolor: convIsGroup ? NAVY : BEIGE,
+                            color: convIsGroup ? "#fff" : NAVY,
+                            fontWeight: 700,
+                            fontSize: 17,
+                          }}
+                        >
+                          {convIsGroup && !avatarSrc ? <GroupsOutlinedIcon fontSize="small" /> : initial}
+                        </Avatar>
 
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "baseline", mb: 0.4 }}>
-                            <Typography sx={{ fontWeight: isSelected || unread > 0 ? 700 : 600, fontSize: 14.5, color: NAVY }} noWrap>
-                              {name}
-                            </Typography>
-                            <Typography sx={{ fontSize: 11, color: MUTED, flexShrink: 0, mr: 0.5 }}>
-                              {time}
-                            </Typography>
+                          <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center", mb: 0.4 }}>
+                            <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+                              <Typography sx={{ fontWeight: isSelected || unread > 0 ? 700 : 600, fontSize: 14.5, color: NAVY }} noWrap>
+                                {name}
+                              </Typography>
+                              {conv.is_muted && (
+                                <NotificationsOffOutlinedIcon sx={{ fontSize: 15, color: MUTED, flexShrink: 0 }} />
+                              )}
+                            </Stack>
+                            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", flexShrink: 0 }}>
+                              {unread > 0 && (
+                                <Box
+                                  sx={{
+                                    minWidth: 20,
+                                    height: 20,
+                                    px: 0.75,
+                                    borderRadius: 99,
+                                    bgcolor: conv.is_muted ? "#CDD5DB" : NAVY,
+                                    color: conv.is_muted ? NAVY : "#fff",
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                  }}
+                                >
+                                  {fa(unread)}
+                                </Box>
+                              )}
+                              <Typography sx={{ fontSize: 11, color: MUTED, mr: 0.5 }}>
+                                {time}
+                              </Typography>
+                            </Stack>
                           </Stack>
 
                           {convPending && (
@@ -764,7 +842,7 @@ export default function Chat() {
 
                       <Typography variant="caption" sx={{ color: MUTED, display: "block" }}>
                         {isGroup ? (
-                          `${fa(activeConversation.member_count || 0)} عضو (حداکثر ${fa(activeConversation.max_members || 5000)})`
+                          `${fa(activeConversation.member_count || 0)} عضو`
                         ) : (
                           <bdi dir="ltr">@{activeConversation.other_participant?.username || "همکار"}</bdi>
                         )}
@@ -1149,6 +1227,14 @@ export default function Chat() {
       >
         {isGroup ? (
           [
+            <MenuItem key="mute" onClick={handleToggleMute}>
+              {isMuted ? (
+                <NotificationsActiveOutlinedIcon fontSize="small" sx={{ ml: 1 }} />
+              ) : (
+                <NotificationsOffOutlinedIcon fontSize="small" sx={{ ml: 1 }} />
+              )}
+              {isMuted ? "فعال کردن اعلان‌ها" : "بی‌صدا کردن"}
+            </MenuItem>,
             <MenuItem
               key="group-profile"
               onClick={() => {
@@ -1177,6 +1263,14 @@ export default function Chat() {
           ]
         ) : (
           [
+            <MenuItem key="mute" onClick={handleToggleMute}>
+              {isMuted ? (
+                <NotificationsActiveOutlinedIcon fontSize="small" sx={{ ml: 1 }} />
+              ) : (
+                <NotificationsOffOutlinedIcon fontSize="small" sx={{ ml: 1 }} />
+              )}
+              {isMuted ? "فعال کردن اعلان‌ها" : "بی‌صدا کردن"}
+            </MenuItem>,
             <MenuItem key="block" onClick={handleToggleBlock}>
               <BlockIcon fontSize="small" sx={{ ml: 1 }} />
               {isBlockedByMe ? "رفع مسدودیت کاربر" : "مسدود کردن کاربر"}
@@ -1263,14 +1357,6 @@ export default function Chat() {
                 value={groupTitle}
                 onChange={(e) => setGroupTitle(e.target.value)}
               />
-              <TextField
-                label="حداکثر ظرفیت اعضا (تا ۵۰۰۰ نفر)"
-                type="number"
-                fullWidth
-                slotProps={{ htmlInput: { min: 2, max: 5000 } }}
-                value={groupMaxMembers}
-                onChange={(e) => setGroupMaxMembers(e.target.value)}
-              />
               <Button variant="outlined" component="label" fullWidth sx={{ textTransform: "none" }}>
                 {groupAvatarFile ? `عکس انتخاب شده: ${groupAvatarFile.name}` : "انتخاب عکس پروفایل گروه (اختیاری)"}
                 <input
@@ -1323,16 +1409,15 @@ export default function Chat() {
                   {activeConversation?.title}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {fa(activeConversation?.member_count || 0)} عضو از حداکثر{" "}
-                  {fa(activeConversation?.max_members || 5000)} نفر
+                  {fa(activeConversation?.member_count || 0)} عضو
                 </Typography>
               </Box>
             </Stack>
 
-            {isGroupMember && (
+            {isGroupMember && isAdmin && (
               <Box component="form" onSubmit={handleInviteMember}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, color: NAVY, mb: 1 }}>
-                  دعوت عضو جدید با یوزرنیم
+                  دعوت عضو جدید با نام کاربری
                 </Typography>
                 <Stack direction="row" spacing={1}>
                   <TextField
@@ -1365,32 +1450,99 @@ export default function Chat() {
                 اعضای گروه ({fa((activeConversation?.members || []).length)})
               </Typography>
               <List sx={{ maxHeight: 280, overflowY: "auto", p: 0 }}>
-                {(activeConversation?.members || []).map((member) => (
-                  <ListItemButton
-                    key={member.id}
-                    onClick={() => {
-                      if (member.public_id) {
-                        setGroupProfileOpen(false);
-                        navigate(`/users/${member.public_id}/profile`);
-                      }
-                    }}
-                    sx={{ borderRadius: 2 }}
-                  >
-                    <ListItemAvatar>
-                      <Avatar src={cleanAvatar(member.avatar_display)} sx={{ bgcolor: BEIGE, color: NAVY }}>
-                        {(member.display_name || member.username || "ک").trim()[0]}
-                      </Avatar>
-                    </ListItemAvatar>
-                    <ListItemText
-                      primary={
-                        <Typography sx={{ fontWeight: 600, color: NAVY }}>
-                          {member.display_name || member.username}
-                        </Typography>
-                      }
-                      secondary={<bdi dir="ltr">@{member.username}</bdi>}
-                    />
-                  </ListItemButton>
-                ))}
+                {(activeConversation?.members || []).map((member) => {
+                  const isMemberCreator = member.id === activeConversation?.creator;
+                  const isMemberAdmin = !isMemberCreator && adminIds.includes(member.id);
+                  const canRemove =
+                    isAdmin && !isMemberCreator && String(member.id) !== String(user?.id);
+                  const canToggleAdmin = isCreator && !isMemberCreator;
+
+                  return (
+                    <ListItemButton
+                      key={member.id}
+                      onClick={() => {
+                        if (member.public_id) {
+                          setGroupProfileOpen(false);
+                          navigate(`/users/${member.public_id}/profile`);
+                        }
+                      }}
+                      sx={{ borderRadius: 2 }}
+                    >
+                      <ListItemAvatar>
+                        <Avatar src={cleanAvatar(member.avatar_display)} sx={{ bgcolor: BEIGE, color: NAVY }}>
+                          {(member.display_name || member.username || "ک").trim()[0]}
+                        </Avatar>
+                      </ListItemAvatar>
+                      <ListItemText
+                        primary={
+                          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                            <Typography sx={{ fontWeight: 600, color: NAVY }}>
+                              {member.display_name || member.username}
+                            </Typography>
+                            {isMemberCreator && (
+                              <Chip
+                                label="مدیر گروه"
+                                size="small"
+                                sx={{
+                                  bgcolor: NAVY,
+                                  color: "#E3C39D",
+                                  fontSize: 10.5,
+                                  fontWeight: 700,
+                                  height: 20,
+                                  mr: 1,
+                                }}
+                              />
+                            )}
+                            {isMemberAdmin && (
+                              <Chip
+                                label="ادمین"
+                                size="small"
+                                sx={{
+                                  bgcolor: "#4B6382",
+                                  color: "#E3C39D",
+                                  fontSize: 10.5,
+                                  fontWeight: 700,
+                                  height: 20,
+                                  mr: 1,
+                                }}
+                              />
+                            )}
+                          </Stack>
+                        }
+                        secondary={<bdi dir="ltr">@{member.username}</bdi>}
+                      />
+                      {(canToggleAdmin || canRemove) && (
+                        <Stack
+                          direction="row"
+                          spacing={0.5}
+                          sx={{ alignItems: "center", flexShrink: 0 }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {canToggleAdmin && (
+                            <IconButton
+                              size="small"
+                              title={isMemberAdmin ? "برداشتن ادمین" : "ادمین کردن"}
+                              onClick={() => handleToggleAdmin(member, isMemberAdmin)}
+                              sx={{ color: isMemberAdmin ? "#4B6382" : "text.secondary" }}
+                            >
+                              <AdminPanelSettingsOutlinedIcon fontSize="small" />
+                            </IconButton>
+                          )}
+                          {canRemove && (
+                            <IconButton
+                              size="small"
+                              title="حذف از گروه"
+                              color="error"
+                              onClick={() => handleRemoveMember(member)}
+                            >
+                              <PersonRemoveOutlinedIcon fontSize="small" />
+                            </IconButton>
+                          )}
+                        </Stack>
+                      )}
+                    </ListItemButton>
+                  );
+                })}
               </List>
             </Box>
           </Stack>
