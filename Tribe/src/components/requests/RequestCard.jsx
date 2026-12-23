@@ -1,6 +1,7 @@
 import { Box, Button, Card, Typography } from "@mui/material";
 import { formatDate } from "../../utils/requestStatus";
 import { displayName } from "../../utils/displayName";
+import { ProjectImage } from "../ProjectImage";
 import StatusBadge from "./StatusBadge";
 
 export default function RequestCard({ item, onOpen, onWithdraw }) {
@@ -21,19 +22,20 @@ export default function RequestCard({ item, onOpen, onWithdraw }) {
       elevation={0}
       sx={{
         listStyle: "none",
-        p: { xs: 2, sm: 2.2, md: 2.6 },
-        borderRadius: "8px",
+        px: 2, pb: 2, minWidth: 0, overflow: "hidden",
+        borderRadius: "20px",
         display: "flex",
         flexDirection: "column",
         gap: { xs: 1.3, md: 1.6 },
         minHeight: { xs: 170, md: 200 },
         bgcolor: "#fff",
-        border: "1px solid #D9E0E7",
+        border: "1px solid #e0e6ee",
         boxShadow: "0 2px 5px rgba(7,23,57,.035)",
         transition: "box-shadow .15s ease, transform .15s ease",
         "&:hover": { boxShadow: "0 5px 14px rgba(7,23,57,.07)", transform: "translateY(-1px)" },
       }}
     >
+      <ProjectImage project={project} src={project.image} title={project.title} sx={{ height: 145, mx: -2, width: "calc(100% + 32px)", borderRadius: 0 }} />
       {/* بالا: دسته (راست) + بج وضعیت (چپ) */}
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
         <Typography sx={{ color: "#6C7D92", fontSize: { xs: 11.5, md: 12 }, textAlign: "start" }}>
@@ -42,8 +44,10 @@ export default function RequestCard({ item, onOpen, onWithdraw }) {
         <StatusBadge status={request.status} />
       </Box>
 
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
       <Typography
         sx={{
+          overflowWrap: "anywhere",
           fontWeight: 800,
           fontSize: { xs: 16.5, md: 19 },
           color: "#071739",
@@ -53,6 +57,7 @@ export default function RequestCard({ item, onOpen, onWithdraw }) {
       >
         {project.title}
       </Typography>
+      </Box>
 
       {/* صاحب پروژه (راست) + نقش درخواستی (چپ) */}
       <Box
@@ -97,7 +102,7 @@ export default function RequestCard({ item, onOpen, onWithdraw }) {
         <Typography sx={{ color: "#718198", fontSize: { xs: 11, md: 11.5 } }}>
           ارسال: {formatDate(createdAt)}
         </Typography>
-        <Box sx={{ display: "flex", gap: 0.6, alignItems: "center" }}>
+        <Box sx={{ display: "flex", gap: 0.6, flexWrap: "wrap", alignItems: "center" }}>
           <Button
             size="small"
             variant="outlined"

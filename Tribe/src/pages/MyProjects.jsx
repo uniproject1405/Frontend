@@ -1,3 +1,4 @@
+import ProjectViewSwitch from "../components/ProjectViewSwitch";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -7,7 +8,6 @@ import {
   CardContent,
   CircularProgress,
   FormControl,
-  IconButton,
   InputAdornment,
   MenuItem,
   Select,
@@ -24,8 +24,6 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import FolderOpenRoundedIcon from "@mui/icons-material/FolderOpenRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import CloudOffRoundedIcon from "@mui/icons-material/CloudOffRounded";
-import GridViewRoundedIcon from "@mui/icons-material/GridViewRounded";
-import ViewListRoundedIcon from "@mui/icons-material/ViewListRounded";
 import SwapVertRoundedIcon from "@mui/icons-material/SwapVertRounded";
 
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -419,7 +417,7 @@ function MyProjects({ initialCreateOpen = false }) {
 
             <Box sx={{ flexGrow: 1 }} />
 
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
               <Button
                 variant="outlined"
                 size="small"
@@ -445,39 +443,7 @@ function MyProjects({ initialCreateOpen = false }) {
                 {`مرتب‌سازی: ${SORT_MODES.find((m) => m.value === sortBy)?.label || "آخرین به‌روزرسانی"}`}
               </Button>
 
-              <Stack direction="row" spacing={0.5}>
-                <IconButton
-                  aria-label="نمای شبکه‌ای"
-                  aria-pressed={viewMode === "grid"}
-                  onClick={() => setViewMode("grid")}
-                  sx={{
-                    borderRadius: "11px",
-                    color: COLORS.navy,
-                    bgcolor:
-                      viewMode === "grid"
-                        ? "#DEEAF7"
-                        : "transparent",
-                  }}
-                >
-                  <GridViewRoundedIcon />
-                </IconButton>
-
-                <IconButton
-                  aria-label="نمای فهرستی"
-                  aria-pressed={viewMode === "list"}
-                  onClick={() => setViewMode("list")}
-                  sx={{
-                    borderRadius: "11px",
-                    color: COLORS.navy,
-                    bgcolor:
-                      viewMode === "list"
-                        ? "#DEEAF7"
-                        : "transparent",
-                  }}
-                >
-                  <ViewListRoundedIcon />
-                </IconButton>
-              </Stack>
+              <ProjectViewSwitch value={viewMode} onChange={setViewMode} />
             </Stack>
           </Box>
 
@@ -602,14 +568,14 @@ function MyProjects({ initialCreateOpen = false }) {
               sx={{
                 display: "grid",
                 gridTemplateColumns:
-                 viewMode === "list"
+                 viewMode !== "grid"
                     ? "minmax(0, 1fr)"
                     : {
                         xs: "minmax(0, 1fr)",
                         sm: "repeat(2, minmax(0, 1fr))",
                         lg: "repeat(3, minmax(0, 1fr))",
                       },
-                gap: viewMode === "list" ? 1.5 : 2,
+                gap: viewMode !== "grid" ? 1.5 : 2,
                 alignItems: "stretch",
               }}
             >
@@ -620,7 +586,7 @@ function MyProjects({ initialCreateOpen = false }) {
                   onEdit={handleEdit}
                   onClose={handleClose}
                   onRequests={handleRequests}
-                  dense={viewMode === "list"}
+                  viewMode={viewMode}
                 />
               ))}
             </Box>

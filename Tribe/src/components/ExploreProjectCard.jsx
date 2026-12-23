@@ -1,4 +1,3 @@
-
 import { Link } from 'react-router';
 import {
   Box,
@@ -20,6 +19,9 @@ import {
   StatusChip,
 } from './projectParts';
 
+import { ProjectImage } from './ProjectImage';
+import './discovery.css';
+
 const NAVY = '#071739';
 
 const TYPES = {
@@ -31,12 +33,16 @@ const TYPES = {
   personal: { label: 'پروژه شخصی', Icon: CodeIcon },
 };
 
-// note is an optional extra line above the capacity bar.
-export default function ExploreProjectCard({ project, note, originTrail }) {
+export default function ExploreProjectCard({
+  project,
+  note,
+  originTrail,
+  showGoal = false,
+}) {
   const {
     id,
     title,
-    type,
+    type = project.project_type,
     description = '',
     requiredSkills = [],
     capacity = 0,
@@ -49,10 +55,21 @@ export default function ExploreProjectCard({ project, note, originTrail }) {
 
   const available =
     remaining == null
-      ? Math.max(Number(capacity) - Number(accepted), 0)
+      ? Math.max(
+          Number(project.remaining_capacity ?? capacity) -
+            Number(accepted),
+          0
+        )
       : Math.max(Number(remaining) || 0, 0);
 
   const typeInfo = TYPES[type];
+  const kind =
+    project.customType ||
+    project.custom_project_type ||
+    typeInfo?.label ||
+    'پروژه';
+
+  const goal = project.goal || '';
 
   return (
     <Card
@@ -60,6 +77,7 @@ export default function ExploreProjectCard({ project, note, originTrail }) {
       sx={{
         height: '100%',
         borderRadius: 3,
+        overflow: 'hidden',
         transition: 'box-shadow .2s',
         '&:hover': {
           boxShadow: '0 12px 30px rgba(7,23,57,.12)',
@@ -68,7 +86,7 @@ export default function ExploreProjectCard({ project, note, originTrail }) {
     >
       <CardActionArea
         component={Link}
-        to={`/projects/${id}`}
+        to={`/projects/${encodeURIComponent(id)}`}
         state={originTrail ? { trail: originTrail } : undefined}
         sx={{
           height: '100%',
@@ -76,113 +94,155 @@ export default function ExploreProjectCard({ project, note, originTrail }) {
           flexDirection: 'column',
           alignItems: 'stretch',
           justifyContent: 'flex-start',
-          p: 2.5,
         }}
       >
-        <Stack spacing={1} sx={{ mb: 2 }}>
-          <CreatorRow creator={creator} />
-
-          <Box>
-            <StatusChip status={status} full={available === 0} />
-          </Box>
-        </Stack>
-
-        {typeInfo && (
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              alignItems: 'center',
-              color: 'text.secondary',
-              mb: 1,
-            }}
+        <Box sx={{ width: '100%' }}>
+          <ProjectImage
+            project={project}
+            src={project.image}
+            title={title}
           >
-            <typeInfo.Icon fontSize="small" />
+            <span
+              className={
+                'td-status' +
+                (status === 'open' && available > 0 ? ' active' : '')
+              }
+            >
+              {status === 'open' && available > 0
+                ? 'در حال جذب عضو'
+                : available > 0
+                  ? 'جذب عضو بسته است'
+                  : 'تیم تکمیل است'}
+            </span>
+          </ProjectImage>
+        </Box>
+
+        <Box sx={{ p: 2.5, width: '100%', boxSizing: 'border-box' }}>
+          <Stack spacing={1} sx={{ mb: 2 }}>
+            <CreatorRow creator={creator} />
+            <Box>
+              <StatusChip status={status} full={available === 0} />
+            </Box>
+          </Stack>
+
+          {typeInfo ? (
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: 'center',
+                color: 'text.secondary',
+                mb: 1,
+              }}
+            >
+              <typeInfo.Icon fontSize="small" />
+              <Typography
+                variant="overline"
+                sx={{ letterSpacing: 0, fontWeight: 600 }}
+              >
+                {kind}
+              </Typography>
+            </Stack>
+          ) : (
             <Typography
               variant="overline"
-              sx={{ letterSpacing: 0, fontWeight: 600 }}
+              color="text.secondary"
+              sx={{ fontWeight: 600 }}
             >
-              {typeInfo.label}
+              {kind}
             </Typography>
-          </Stack>
-        )}
+          )}
 
-        <Typography
-          variant="h6"
-          dir="auto"
-          sx={{
-            fontWeight: 700,
-            color: NAVY,
-            lineHeight: 1.5,
-            mb: 1,
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {title}
-        </Typography>
+          <Typography
+            variant="h6"
+            dir="auto"
+            sx={{
+              fontWeight: 700,
+              color: NAVY,
+              lineHeight: 1.5,
+              mb: 1,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {title}
+          </Typography>
 
-        <Typography
-          variant="body2"
-          dir="auto"
-          color="text.secondary"
-          sx={{
-            lineHeight: 1.9,
-            mb: 2,
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {description}
-        </Typography>
-
-        <SkillChips skills={requiredSkills} max={4} />
-
-        <Box sx={{ mt: 'auto', pt: 2 }}>
-          {note && (
+          {showGoal && goal && goal !== description && (
             <Typography
               variant="body2"
+              dir="auto"
               color="text.secondary"
               sx={{ mb: 1 }}
             >
-              {note}
+              {goal}
             </Typography>
           )}
 
-          <CapacityMeter
-            accepted={accepted}
-            capacity={capacity}
-            sx={{ mb: 2 }}
-          />
-
-          {available > 0 && openRoles.length > 0 && (
+          {(description || (!showGoal && goal)) && (
             <Typography
               variant="body2"
+              dir="auto"
               color="text.secondary"
-              noWrap
-              sx={{ mb: 2 }}
+              sx={{
+                lineHeight: 1.9,
+                mb: 2,
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
             >
-              {openRoles.join('، ')}
+              {description || goal}
             </Typography>
           )}
 
-          <Button
-            component="span"
-            fullWidth
-            variant="outlined"
-            sx={{
-              color: NAVY,
-              borderColor: NAVY,
-              textTransform: 'none',
-              fontSize: 15,
-            }}
-          >
-            مشاهده جزئیات
-          </Button>
+          <SkillChips skills={requiredSkills} max={4} />
+
+          <Box sx={{ mt: 'auto', pt: 2 }}>
+            {note && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ mb: 1 }}
+              >
+                {note}
+              </Typography>
+            )}
+
+            <CapacityMeter
+              accepted={accepted}
+              capacity={capacity}
+              sx={{ mb: 2 }}
+            />
+
+            {available > 0 && openRoles.length > 0 && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                noWrap
+                sx={{ mb: 2 }}
+              >
+                {openRoles.join('، ')}
+              </Typography>
+            )}
+
+            <Button
+              component="span"
+              fullWidth
+              variant="outlined"
+              sx={{
+                color: NAVY,
+                borderColor: NAVY,
+                textTransform: 'none',
+                fontSize: 15,
+              }}
+            >
+              مشاهده جزئیات
+            </Button>
+          </Box>
         </Box>
       </CardActionArea>
     </Card>

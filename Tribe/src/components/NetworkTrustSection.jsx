@@ -1,3 +1,4 @@
+import { ProjectImage } from "./ProjectImage";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Avatar, Box, Button, Typography } from "@mui/material";
@@ -294,15 +295,19 @@ export default function NetworkTrustSection() {
                       component={Link}
                       to={`/projects/${proj.id}`}
                       sx={{
-                        display: "block",
-                        color: COLORS.textSoft,
+                        display: "flex", alignItems: "center", gap: 1.5, py: 1,
+                        color: COLORS.navy,
                         textDecoration: "none",
                         fontSize: { xs: "15px", md: "16px" },
                         lineHeight: 1.8,
                         "&:hover": { color: COLORS.navy },
                       }}
                     >
-                      {proj.title}{proj.requiredSkills?.length ? ` (${proj.requiredSkills.slice(0, 3).join("، ")})` : ""}
+                      <ProjectImage project={proj} src={proj.image} title={proj.title} sx={{ width: 78, height: 55 }} />
+                      <span style={{minWidth: 0, overflowWrap: "anywhere"}}>
+                        <strong>{proj.title}</strong>
+                        <span className="td-tags">{proj.requiredSkills?.slice(0,3).map(s => <bdi key={s}>{s}</bdi>)}</span>
+                      </span>
                     </Typography>
                   ))}
                 </>

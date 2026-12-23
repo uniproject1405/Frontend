@@ -10,11 +10,12 @@ import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
+import { ProjectImagePicker, ProjectTypeField } from "../components/ProjectImage";
 import { createProject } from "../services/projectService";
 import { validateProject, validateProjectStep } from "../utils/projectValidation";
 import { fa } from "../utils/fa";
 
-const EMPTY = { title: "", goal: "", description: "", requiredSkills: "", capacity: "" };
+const EMPTY = { project_type: "", title: "", goal: "", description: "", requiredSkills: "", capacity: "" };
 const STEPS = ["اطلاعات پایه", "معرفی پروژه", "تیم و مهارت‌ها", "بازبینی"];
 const NAVY = "#071739";
 const BLUE = "#4B6382";
@@ -49,6 +50,7 @@ const fieldLabelSx = {
 function CreateProject({ open = true, onClose, onCreated }) {
   const navigate = useNavigate();
   const [form, setForm] = useState({ ...EMPTY });
+  const [image, setImage] = useState(undefined);
   const [step, setStep] = useState(0);
   const [skills, setSkills] = useState([]);
   const [skillInput, setSkillInput] = useState("");
@@ -60,7 +62,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
   const refs = useRef({});
   const suppressSkillEnterRef = useRef(false);
 
-  const dirty = Object.values(form).some((v) => String(v).trim()) || Boolean(skillInput.trim());
+  const dirty = Object.values(form).some((v) => String(v).trim()) || Boolean(skillInput.trim()) || image != null;
 
   useEffect(() => {
     if (!open || !dirty || saved) return undefined;
@@ -70,7 +72,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
   }, [open, dirty, saved]);
 
   function clearForm() {
-    setForm({ ...EMPTY }); setSkills([]); setSkillInput("");
+    setForm({ ...EMPTY }); setImage(undefined); setSkills([]); setSkillInput("");
     setStep(0); setErrors({}); setMessage(""); setSaved(false);
   }
 
@@ -140,7 +142,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
     if (step < 3) { setStep((s) => s + 1); return; }
     setSubmitting(true);
     try {
-      await createProject({ ...data, requiredSkills: finalSkills, capacity: Number(data.capacity) });
+      await createProject({ ...data, image, requiredSkills: finalSkills, capacity: Number(data.capacity) });
       setSaved(true);
       if (onCreated) await onCreated();
       finishClose();
@@ -286,6 +288,8 @@ function CreateProject({ open = true, onClose, onCreated }) {
                 {input("title", "عنوان پروژه", "مثلاً: دستیار هوشمند مطالعه", 80)}
                 {input("goal", "هدف پروژه", "می‌خواهید به چه هدفی برسید؟", 160)}
               </>}
+              {step === 1 && <ProjectTypeField value={form.project_type} onChange={e => setForm(old => ({...old, project_type:e.target.value}))} />}
+              {step === 1 && <ProjectImagePicker title={form.title} value={image} onChange={setImage} disabled={submitting} />}
               {step === 1 && input("description", "توضیحات پروژه", "ایده و جزئیات پروژه خود را شرح دهید...", 1000,
                 { multiline: true, minRows: 4, maxRows: 7 })}
               {step === 2 && <>
@@ -365,6 +369,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
                     required sx={fieldStyle} />
                 </Box>
               </>}
+              {step === 3 && <ProjectImagePicker title={form.title} value={image} onChange={setImage} disabled={submitting} />}
               {step === 3 && <Box sx={{ p: { xs: 2, sm: 2.5 }, bgcolor: "#FFFFFF", border: `1px solid ${BORDER}`, borderRadius: 2 }}>
                 {[["عنوان پروژه", form.title], ["هدف پروژه", form.goal], ["توضیحات", form.description],
                   ["مهارت‌های موردنیاز", skills.join("، ")], ["ظرفیت تیم", form.capacity ? `${fa(form.capacity)} عضو` : ""]].map(([label, value], index) => (

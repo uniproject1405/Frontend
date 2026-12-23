@@ -1,3 +1,4 @@
+import ProjectViewSwitch from "../components/ProjectViewSwitch";
 
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
@@ -90,6 +91,7 @@ const BADGE_COLLAB = '#E3E8F0';
 const BADGE_HELP = '#F1E6D8';
 
 function ProjectsSection({ title, projects }) {
+  const [viewMode, setViewMode] = useState("grid");
   return (
     <Box>
       <Stack
@@ -113,10 +115,11 @@ function ProjectsSection({ title, projects }) {
           </Typography>
         </Box>
       ) : (
-        <Box
+<><Box sx={{display:"flex",justifyContent:"flex-end",mb:1.5}}><ProjectViewSwitch value={viewMode} onChange={setViewMode} /></Box>
+        <Box className={viewMode === "list" ? "td-view1" : viewMode === "compact" ? "td-view2" : undefined}
           sx={{
             display: 'grid',
-            gridTemplateColumns: {
+            gridTemplateColumns: viewMode !== "grid" ? "minmax(0,1fr)" : {
               xs: '1fr',
               sm: 'repeat(2, 1fr)',
             },
@@ -130,7 +133,7 @@ function ProjectsSection({ title, projects }) {
               originTrail={[{ label: 'پروفایل', to: '/profile' }]}
             />
           ))}
-        </Box>
+        </Box></>
       )}
     </Box>
   );
@@ -140,11 +143,12 @@ function ProjectsSection({ title, projects }) {
 function prepareProject(project, owner, accepted = 0) {
   return {
     ...project,
-    type: project.type || 'development',
+    type: project.type || project.project_type || 'development',
     accepted,
     openRoles: project.openRoles || [],
     creator: {
-      name: owner?.name || 'نامشخص',
+      ...project.creator,
+      name: owner?.name || project.creator?.name || 'نامشخص',
       role: owner?.headline || '',
     },
   };
