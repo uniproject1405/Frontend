@@ -20,7 +20,6 @@ import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
-import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import TribeLogo from './TribeLogo';
@@ -28,7 +27,7 @@ import SiteLink from './SiteLink';
 import { LOGIN_PATH } from '../services/currentUser';
 import { useHeaderIdentity } from '../services/profileService';
 import { useNotifications, markAllRead, markRead } from '../services/notificationService';
-import { fetchConversations, useChatList } from '../services/chatService';
+import { fetchConversations, fetchUnreadCount, useChatList } from '../services/chatService';
 import NotificationRow from './NotificationRow';
 import { useMyStats } from '../services/membershipService';
 import { fa, faCount } from '../utils/fa';
@@ -36,6 +35,7 @@ import { useAuth } from '../hooks/useAuth.js';
 import { useLogout } from '../hooks/useLogout.js';
 
 const NAVY = '#071739';
+const ICON_COLOR = '#4B6382';
 const filled = { bgcolor: NAVY, textTransform: 'none', '&:hover': { bgcolor: '#0E2452' } };
 
 const NAV_PUBLIC = [
@@ -47,6 +47,32 @@ const NAV_PUBLIC = [
 const NAV_AUTH = [
   ['پروژه‌های من', '/my-projects', true],
 ];
+
+// آیکون حباب دوگانه هم‌تراز شبیه تلگرام با رنگ فعلی هدر
+function TelegramChatIcon({ size = 24, color = 'currentColor' }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      style={{ display: 'block' }}
+    >
+      {/* حباب عقبی - هم‌سطح با جلویی تا بالایش بیرون نزند */}
+      <path
+        d="M15.8 7.6C12.3 7.6 9.5 9.9 9.5 12.8C9.5 13.7 9.8 14.5 10.3 15.2C11.1 14.8 12.1 14.6 13.1 14.6C16.2 14.6 18.8 16.5 19.3 18.9L21.5 19.6L20.8 17.5C21.6 16.4 22.1 15.1 22.1 13.6C22.1 10.3 19.3 7.6 15.8 7.6Z"
+        fill={color}
+        opacity="0.72"
+      />
+      {/* حباب جلویی */}
+      <path
+        d="M9.6 7.4C5.4 7.4 2 10.4 2 14.1C2 15.5 2.5 16.8 3.4 17.9L2.5 20.6L5.5 19.5C6.7 20.1 8.1 20.4 9.6 20.4C13.8 20.4 17.2 17.4 17.2 13.7C17.2 10 13.8 7.4 9.6 7.4Z"
+        fill={color}
+      />
+    </svg>
+  );
+}
 
 function HeaderNavLink({ label, to, end }) {
   if (!to) return <SiteLink label={label} to={null} sx={{ fontSize: 14.5 }} />;
@@ -60,7 +86,7 @@ function HeaderNavLink({ label, to, end }) {
         py: 1.5,
         textDecoration: 'none',
         fontSize: 14.5,
-        color: '#4B6382',
+        color: ICON_COLOR,
         fontWeight: 500,
         whiteSpace: 'nowrap',
         borderBottom: '2px solid transparent',
@@ -83,11 +109,34 @@ function UserMenu() {
   const navigate = useNavigate();
   const stats = useMyStats();
   const { items: notes, unread } = useNotifications();
-  const { totalUnread: chatUnread } = useChatList();
+  const { totalUnread: localChatUnread } = useChatList();
+  const [apiChatUnread, setApiChatUnread] = useState(null);
   const profile = useHeaderIdentity(user);
+
+  const chatUnread = apiChatUnread !== null ? apiChatUnread : localChatUnread;
 
   useEffect(() => {
     fetchConversations().catch(() => {});
+
+    const checkUnread = () => {
+      if (document.visibilityState === 'visible') {
+        fetchUnreadCount()
+          .then((count) => setApiChatUnread(count))
+          .catch(() => {});
+      }
+    };
+
+    checkUnread();
+    const timer = setInterval(checkUnread, 1000);
+
+    window.addEventListener('focus', checkUnread);
+    document.addEventListener('visibilitychange', checkUnread);
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', checkUnread);
+      document.removeEventListener('visibilitychange', checkUnread);
+    };
   }, []);
 
   const closeBell = () => setBell(null);
@@ -102,12 +151,32 @@ function UserMenu() {
 
   return (
     <>
-      <IconButton onClick={() => navigate('/chat')} aria-label="گفت‌وگو و مذاکره" sx={{ color: '#4B6382' }}>
-        <Badge badgeContent={faCount(chatUnread)} invisible={!chatUnread} color="primary">
-          <ForumOutlinedIcon />
+      <IconButton onClick={() => navigate('/chat')} aria-label="گفت‌وگو و مذاکره" sx={{ color: ICON_COLOR }}>
+        <Badge
+          badgeContent={faCount(chatUnread)}
+          invisible={!chatUnread}
+          sx={{
+            '& .MuiBadge-badge': {
+              bgcolor: ICON_COLOR,
+              color: '#fff',
+              fontWeight: 700,
+              fontSize: '0.68rem',
+              minWidth: 18,
+              height: 18,
+              padding: '0 4px',
+              borderRadius: '999px',
+              border: '2px solid #fff',
+              top: -3,
+              right: -5,
+              left: 'auto',
+              transform: 'none',
+            },
+          }}
+        >
+          <TelegramChatIcon size={26} color={ICON_COLOR} />
         </Badge>
       </IconButton>
-      <IconButton onClick={(e) => setBell(e.currentTarget)} aria-label="اعلان‌ها" sx={{ color: '#4B6382' }}>
+      <IconButton onClick={(e) => setBell(e.currentTarget)} aria-label="اعلان‌ها" sx={{ color: ICON_COLOR }}>
         <Badge badgeContent={faCount(unread)} invisible={!unread} color="error">
           <NotificationsNoneIcon />
         </Badge>
@@ -147,7 +216,7 @@ function UserMenu() {
         {item('/my-projects', FolderOpenOutlinedIcon, 'پروژه‌های من', stats.toReview > 0 ? `${fa(stats.toReview)} درخواست برای بررسی` : '')}
         {item('/create-project', AddRoundedIcon, 'ساخت پروژه جدید')}
         {item('/my-projects?tab=requests', SendOutlinedIcon, 'درخواست‌های ارسالی', stats.waiting > 0 ? `${fa(stats.waiting)} در انتظار` : '')}
-        {item('/chat', ForumOutlinedIcon, 'گفت‌وگو و مذاکره', chatUnread > 0 ? `${fa(chatUnread)} پیام جدید` : '')}
+        {item('/chat', () => <TelegramChatIcon size={20} color={ICON_COLOR} />, 'گفت‌وگو و مذاکره', chatUnread > 0 ? `${fa(chatUnread)} پیام جدید` : '')}
         {item('/notifications', NotificationsNoneIcon, 'اعلان‌ها', unread > 0 ? `${fa(unread)} خوانده‌نشده` : '')}
         {item('/profile', PersonOutlineIcon, 'پروفایل')}
 
@@ -213,7 +282,7 @@ export default function SiteHeader() {
               <MenuItem key={label} disabled>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 1 }}>
                   <span>{label}</span>
-                  <Box component="span" sx={{ fontSize: 10, px: 0.75, py: 0.1, borderRadius: 1, bgcolor: '#F0F3F8', color: '#4B6382' }}>به‌زودی</Box>
+                  <Box component="span" sx={{ fontSize: 10, px: 0.75, py: 0.1, borderRadius: 1, bgcolor: '#F0F3F8', color: ICON_COLOR }}>به‌زودی</Box>
                 </Box>
               </MenuItem>
             )
