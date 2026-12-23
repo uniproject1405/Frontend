@@ -157,9 +157,6 @@ function UserMenu() {
   </Badge>
 </IconButton>
 
-    <TelegramChatIcon size={28} frontColor={ICON_COLOR} backColor={BACK_BUBBLE} />
-  </Badge>
-</IconButton>
       <IconButton onClick={(e) => setBell(e.currentTarget)} aria-label="اعلان‌ها" sx={{ color: ICON_COLOR }}>
         <Badge badgeContent={faCount(unread)} invisible={!unread} color="error">
           <NotificationsNoneIcon />
