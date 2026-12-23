@@ -200,6 +200,7 @@ async function startConversation(recipientId, projectId, recipientInfo, projectI
     /* keep cached list */
   }
   const existing = current.find((c) => {
+    if (c.is_group) return false;
     const p = c.other_participant;
     const userMatch =
       String(p?.id) === String(recipientId) ||
@@ -228,6 +229,54 @@ async function startConversation(recipientId, projectId, recipientInfo, projectI
     return res;
   }
   return null;
+}
+
+// --- Group Chat Services ---
+
+export async function createGroup({ title, maxMembers = 5000, avatarFile = null }) {
+  const formData = new FormData();
+  formData.append("title", title.trim());
+  formData.append("max_members", String(maxMembers));
+  if (avatarFile) formData.append("avatar", avatarFile);
+
+  const res = await request("/api/chat/groups/", {
+    method: "POST",
+    body: formData,
+  });
+  await fetchConversations();
+  return res;
+}
+
+export async function inviteToGroup(conversationId, username) {
+  return request(`/api/chat/groups/${encodeURIComponent(conversationId)}/invite/`, {
+    method: "POST",
+    body: { username: username.trim() },
+  });
+}
+
+export async function respondToGroupInvitation(invitationId, action, conversationId) {
+  const res = await request(`/api/chat/groups/invitations/${encodeURIComponent(invitationId)}/respond/`, {
+    method: "POST",
+    body: { action }, // 'accept' | 'decline'
+  });
+  if (action === "decline" && conversationId) {
+    const list = getLocalConversations().filter((c) => String(c.id) !== String(conversationId));
+    setLocalConversations(list);
+    setLocalMessages(conversationId, []);
+  } else {
+    await fetchConversations();
+  }
+  return res;
+}
+
+export async function leaveGroup(conversationId) {
+  const res = await request(`/api/chat/groups/${encodeURIComponent(conversationId)}/leave/`, {
+    method: "POST",
+  });
+  const list = getLocalConversations().filter((c) => String(c.id) !== String(conversationId));
+  setLocalConversations(list);
+  setLocalMessages(conversationId, []);
+  return res;
 }
 
 export function useChatList() {
