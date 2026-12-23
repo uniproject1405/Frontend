@@ -469,3 +469,18 @@ export async function deleteMyAccount() {
     );
   }
 }
+
+export async function deleteMyAccount() {
+  try {
+    await apiRequest("/api/users/account/delete/", {
+      method: "DELETE",
+    });
+    clearCachedApiProfile();
+  } catch (error) {
+    throw toFriendlyProfileError(
+      error,
+      "حذف حساب کاربری با خطا مواجه شد. لطفاً دوباره تلاش کنید."
+    );
+  }
+}
+
