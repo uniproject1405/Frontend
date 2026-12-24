@@ -23,6 +23,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import ExploreProjectCard from '../components/ExploreProjectCard';
 import { getExploreProjects } from '../services/exploreService';
 import { fa } from '../utils/fa';
+import { PROJECT_TYPES, PERSONAL_AND_OTHER } from '../utils/projectTypes';
 
 const NAVY = '#071739';
 
@@ -32,7 +33,13 @@ const STATUS_OPTIONS = [
   { value: 'closed', label: 'جذب عضو بسته' },
 ];
 
-// Filters live in the URL (?search=&skill=&status=)
+const TYPE_OPTIONS = [
+  { value: '', label: 'همه دسته‌بندی‌ها' },
+  ...PROJECT_TYPES,
+  { value: PERSONAL_AND_OTHER, label: 'پروژه‌های شخصی و سایر' },
+];
+
+// Filters live in the URL (?search=&skill=&status=&project_type=)
 // so the back button and shared links work.
 export default function ExploreProjects() {
   const [viewMode, setViewMode] = useState("grid");
@@ -41,6 +48,8 @@ export default function ExploreProjects() {
   const urlSearch = params.get('search') || '';
   const urlSkill = params.get('skill') || '';
   const urlStatus = params.get('status') || '';
+  const rawType = params.get('project_type') || '';
+  const urlType = TYPE_OPTIONS.some(option => option.value === rawType) ? rawType : '';
 
   const selectedSkills = urlSkill
     ? urlSkill.split(',').map(item => item.trim()).filter(Boolean)
@@ -63,6 +72,7 @@ export default function ExploreProjects() {
       search: urlSearch,
       skill: urlSkill,
       status: urlStatus,
+      project_type: urlType,
       ...patch,
     };
 
@@ -83,6 +93,7 @@ export default function ExploreProjects() {
         search: trimmed,
         skill: urlSkill,
         status: urlStatus,
+        project_type: urlType,
       };
       setParams(
         Object.fromEntries(
@@ -92,7 +103,7 @@ export default function ExploreProjects() {
       );
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [input, urlSearch, urlSkill, urlStatus, setParams]);
+  }, [input, urlSearch, urlSkill, urlStatus, urlType, setParams]);
 
   // Load skill options once
   useEffect(() => {
@@ -111,6 +122,7 @@ export default function ExploreProjects() {
   const search = urlSearch;
   const skill = urlSkill;
   const status = urlStatus;
+  const project_type = urlType;
 
   useEffect(() => {
     let active = true;
@@ -119,7 +131,7 @@ export default function ExploreProjects() {
     setLoading(true);
     setError('');
 
-    getExploreProjects({ search, skill, status })
+    getExploreProjects({ search, skill, status, project_type })
       .then(data => {
         if (active) {
           setProjects(data);
@@ -139,7 +151,7 @@ export default function ExploreProjects() {
     return () => {
       active = false;
     };
-  }, [search, skill, status]);
+  }, [search, skill, status, project_type]);
 
   const onSearch = event => {
     event.preventDefault();
@@ -255,6 +267,19 @@ export default function ExploreProjects() {
           <TextField
             select
             size="small"
+            label="دسته‌بندی پروژه"
+            sx={{ flex: 1, minWidth: 0 }}
+            value={urlType}
+            onChange={event => setFilter({ project_type: event.target.value })}
+          >
+            {TYPE_OPTIONS.map(option => (
+              <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+            ))}
+          </TextField>
+
+          <TextField
+            select
+            size="small"
             label="وضعیت جذب عضو"
             sx={{ flex: 1, minWidth: 0 }}
             value={urlStatus}
@@ -324,11 +349,11 @@ export default function ExploreProjects() {
           gap: 2.5,
         }}
       >
-        {projects.map(project => (
+        {!loading && !error && projects.map(project => (
           <ExploreProjectCard
             key={project.id}
             project={project}
-            originTrail={[{ label: 'کاوش پروژه‌ها', to: '/explore' }]}
+            originTrail={[{ label: 'کاوش پروژه‌ها', to: `/explore${params.toString() ? `?${params.toString()}` : ''}` }]}
           />
         ))}
       </Box>
