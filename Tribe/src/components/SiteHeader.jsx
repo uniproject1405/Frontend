@@ -145,9 +145,7 @@ function UserMenu() {
       </IconButton>
 
       <IconButton
-        onClick={() => {
-          window.location.href = 'https://tribe.fpna.ir/profile';
-        }}
+        onClick={() => navigate('/profile')}
         aria-label="پروفایل"
         size="small"
       >
@@ -158,22 +156,6 @@ function UserMenu() {
           {(profile.name || 'ک').trim()[0]}
         </Avatar>
       </IconButton>
-
-      <Menu anchorEl={bell} open={Boolean(bell)} onClose={closeBell} slotProps={{ paper: { sx: { width: 360, maxWidth: 'calc(100vw - 24px)' } } }}>
-        <Box sx={{ px: 2, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography sx={{ fontWeight: 700 }}>اعلان‌ها</Typography>
-          <Button size="small" disabled={unread === 0} onClick={markAllRead}>خواندن همه</Button>
-        </Box>
-        <Divider />
-        {notes.length === 0 && <Typography color="text.secondary" sx={{ p: 2 }}>اعلان تازه‌ای ندارید</Typography>}
-        {notes.slice(0, 5).map((n) => (
-          <NotificationRow key={n.id} item={n} dense onOpen={(x) => { markRead(x.id); closeBell(); navigate(x.link || '/my-projects'); }} />
-        ))}
-        <Divider />
-        <MenuItem onClick={() => { closeBell(); navigate('/notifications'); }} sx={{ justifyContent: 'center', fontWeight: 600 }}>
-          مشاهده همه اعلان‌ها
-        </MenuItem>
-      </Menu>
     </>
   );
 }
@@ -210,30 +192,50 @@ export default function SiteHeader() {
           onClose={() => setMobileNav(null)}
           slotProps={{ paper: { sx: { width: 240, maxWidth: 'calc(100vw - 24px)' } } }}
         >
-          {isAuthenticated && [
-            ['داشبورد (پروژه‌های من)', '/my-projects'],
-            ['ساخت پروژه جدید', '/create-project'],
-            ['گفت‌وگو و مذاکره', '/chat'],
-            ['پروفایل', '/profile'],
-          ].map(([label, to]) => (
-            <MenuItem key={to} component={Link} to={to} onClick={() => setMobileNav(null)} sx={{ fontWeight: 700, color: NAVY }}>
+          {NAV_PUBLIC.slice(0, 2).map(([label, to]) => (
+            <MenuItem
+              key={label}
+              component={Link}
+              to={to}
+              onClick={() => setMobileNav(null)}
+            >
               {label}
             </MenuItem>
           ))}
-          {isAuthenticated && <Divider />}
-          {NAV_PUBLIC.map(([label, to]) =>
-            to ? (
-              <MenuItem key={label} component={Link} to={to} onClick={() => setMobileNav(null)}>
-                {label}
+
+          {isAuthenticated && (
+            <MenuItem
+              component={Link}
+              to="/my-projects"
+              onClick={() => setMobileNav(null)}
+            >
+              پروژه‌های من
+            </MenuItem>
+          )}
+
+          {NAV_PUBLIC.slice(2).map(([label, to]) => (
+            <MenuItem
+              key={label}
+              component={Link}
+              to={to}
+              onClick={() => setMobileNav(null)}
+            >
+              {label}
+            </MenuItem>
+          ))}
+
+          {isAuthenticated && (
+            <>
+              <Divider />
+              <MenuItem
+                component={Link}
+                to="/create-project"
+                onClick={() => setMobileNav(null)}
+                sx={{ fontWeight: 700, color: NAVY }}
+              >
+                ساخت پروژه جدید
               </MenuItem>
-            ) : (
-              <MenuItem key={label} disabled>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 1 }}>
-                  <span>{label}</span>
-                  <Box component="span" sx={{ fontSize: 10, px: 0.75, py: 0.1, borderRadius: 1, bgcolor: '#F0F3F8', color: ICON_COLOR }}>به‌زودی</Box>
-                </Box>
-              </MenuItem>
-            )
+            </>
           )}
         </Menu>
 

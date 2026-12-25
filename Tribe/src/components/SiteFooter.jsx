@@ -6,7 +6,6 @@ const NAVY = '#071739';
 
 // [label, route]. No route yet → rendered as a disabled "به‌زودی" link.
 const COLUMNS = [
-  ['کاوش', [['کاوش پروژه‌ها', '/explore'], ['یافتن افراد'], ['تبادل مهارت', '/skill-swap']]],
   ['جامعه', [['راهنمای استفاده', '/guide'], ['داستان ما', '/story'], ['قوانین و راهنما', '/terms']]],
   ['پشتیبانی', [['مرکز راهنما', '/help'], ['ارتباط با ما', '/contact'], ['ارسال بازخورد', '/feedback']]],
 ];
@@ -18,12 +17,15 @@ export default function SiteFooter() {
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: '1.6fr 1fr 1fr 1fr' },
-            gap: { xs: 4, md: 5 },
+            gridTemplateColumns: {
+              xs: 'repeat(2, minmax(0, 1fr))',
+              md: '1.2fr 0.8fr 0.8fr',
+            },
+            gap: { xs: 4, md: 3 },
             alignItems: 'start',
           }}
         >
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gridColumn: { xs: '1 / -1', md: 'auto' } }}>
             <TribeLogo height={52} />
             <Typography color="text.secondary" sx={{ mt: 2, maxWidth: 280, lineHeight: 1.9, fontSize: 14 }}>
               خانه‌ای برای کسانی که می‌سازند، یاد می‌گیرند و ایده‌ها را به واقعیت تبدیل می‌کنند.
