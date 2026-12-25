@@ -202,7 +202,7 @@ async function startConversation(recipientId, projectId, recipientInfo, projectI
   const existing = current.find((c) => {
     if (c.is_group) return false;
     const p = c.other_participant;
-    const userMatch =
+    return (
       String(p?.id) === String(recipientId) ||
       (p?.public_id && String(p.public_id) === String(recipientId)) ||
       (recipientInfo?.username &&
@@ -210,13 +210,7 @@ async function startConversation(recipientId, projectId, recipientInfo, projectI
         p.username.toLowerCase() === recipientInfo.username.toLowerCase()) ||
       (typeof recipientId === "string" &&
         p?.username &&
-        p.username.toLowerCase() === recipientId.toLowerCase());
-
-    if (!userMatch) return false;
-    if (!projectId && !projectInfo?.title) return true;
-    return (
-      String(c.project?.id) === String(projectId) ||
-      (projectInfo?.title && c.project?.title === projectInfo.title)
+        p.username.toLowerCase() === recipientId.toLowerCase())
     );
   });
   if (existing) return existing;
