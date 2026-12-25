@@ -284,32 +284,31 @@ export default function PublicProfile() {
                     variant="contained"
                     startIcon={<ChatBubbleOutlineRoundedIcon />}
                     onClick={() => {
-                      onClick={() => {
-                        const params = new URLSearchParams({
-                          user: profile.public_id || publicId,
-                          userName: profile.name || profile.username,
-                          username: profile.username,
-                        });
-                        navigate(`/chat?${params.toString()}`);
-                      }}
-                    sx={{
-                      bgcolor: COLORS.navy,
-                      color: "#fff",
-                      borderRadius: 3,
-                      px: 2.5,
-                      py: 0.9,
-                      fontWeight: 600,
-                      boxShadow: "none",
-                      "&:hover": {
-                        bgcolor: "#0E2452",
-                        boxShadow: "0 4px 12px rgba(7,23,57,0.18)",
-                      },
+                      const params = new URLSearchParams({
+                        user: profile.public_id || publicId,
+                        userName: profile.name || profile.username,
+                        username: profile.username,
+                      });
+                      navigate(`/chat?${params.toString()}`);
                     }}
-                  >
-                    ارسال پیام
-                  </Button>
-                </Box>
-              )}
+                  sx={{
+                    bgcolor: COLORS.navy,
+                    color: "#fff",
+                    borderRadius: 3,
+                    px: 2.5,
+                    py: 0.9,
+                    fontWeight: 600,
+                    boxShadow: "none",
+                    "&:hover": {
+                      bgcolor: "#0E2452",
+                      boxShadow: "0 4px 12px rgba(7,23,57,0.18)",
+                    },
+                  }}
+                >
+                  ارسال پیام
+                </Button>
+              </Box>
+            )}
               
             </Box>
           </Stack>
