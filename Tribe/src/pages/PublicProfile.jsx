@@ -284,12 +284,14 @@ export default function PublicProfile() {
                     variant="contained"
                     startIcon={<ChatBubbleOutlineRoundedIcon />}
                     onClick={() => {
-                      const params = new URLSearchParams({
-                        user: profile.public_id || publicId,
-                        userName: profile.name || profile.username,
-                      });
-                      navigate(`/chat?${params.toString()}`);
-                    }}
+                      onClick={() => {
+                        const params = new URLSearchParams({
+                          user: profile.public_id || publicId,
+                          userName: profile.name || profile.username,
+                          username: profile.username,
+                        });
+                        navigate(`/chat?${params.toString()}`);
+                      }}
                     sx={{
                       bgcolor: COLORS.navy,
                       color: "#fff",
