@@ -69,7 +69,7 @@ import {
   toggleGroupAdmin,
 } from "../services/chatService";
 import { useAuth } from "../hooks/useAuth.js";
-import { useHeaderIdentity } from "../services/profileService";
+import { searchUsers, useHeaderIdentity } from "../services/profileService";
 import { fa } from "../utils/fa";
 
 const cleanAvatar = (url) =>
@@ -110,6 +110,8 @@ export default function Chat() {
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchedUsers, setSearchedUsers] = useState([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [chatError, setChatError] = useState("");
   const [chatSuccess, setChatSuccess] = useState("");
@@ -152,6 +154,38 @@ export default function Chat() {
       setChatError(err?.message || "دریافت گفت‌وگوها ممکن نشد.");
     });
   }, []);
+
+  useEffect(() => {
+    const q = searchQuery.trim().replace(/^@/, "");
+    if (q.length < 2) {
+      setSearchedUsers([]);
+      setSearchingUsers(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSearchingUsers(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const list = await searchUsers(q);
+        if (!cancelled) {
+          setSearchedUsers(
+            list.filter((p) => p.username && p.username !== user?.username)
+          );
+        }
+      } catch {
+        if (!cancelled) setSearchedUsers([]);
+      } finally {
+        if (!cancelled) setSearchingUsers(false);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery, user?.username]);
 
   useEffect(() => {
     if (!targetUserId) return;
@@ -306,6 +340,29 @@ export default function Chat() {
     }
     if (isMobile) {
       setShowMobileList(false);
+    }
+  };
+
+  const handleStartChatWithUser = async (partner) => {
+    setChatError("");
+    try {
+      const conv = await startOrGetConversation(
+        partner.public_id,
+        null,
+        {
+          username: partner.username,
+          display_name: partner.name || partner.username,
+        }
+      );
+      if (conv) {
+        setTempConversation(conv);
+        setSelectedConvId(conv.id);
+        setShowMobileList(false);
+        setSearchQuery("");
+        setSearchedUsers([]);
+      }
+    } catch (err) {
+      setChatError(err?.message || "شروع گفت‌وگو ممکن نشد.");
     }
   };
 
@@ -593,7 +650,7 @@ export default function Chat() {
               <TextField
                 size="small"
                 fullWidth
-                placeholder="جست‌وجوی گفت‌وگوها و گروه‌ها..."
+                placeholder="جست‌وجوی گفت‌وگو یا @یوزرنیم..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 slotProps={{
@@ -750,6 +807,55 @@ export default function Chat() {
                     </Box>
                   );
                 })
+              )}
+
+              {searchQuery.trim().length >= 2 && (
+                <Box sx={{ borderTop: `1px solid ${BORDER}`, pt: 1 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ px: 2, py: 0.5, display: "block", color: MUTED, fontWeight: 700 }}
+                  >
+                    کاربران پیدا شده
+                  </Typography>
+
+                  {searchingUsers ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
+                      در حال جست‌وجو...
+                    </Typography>
+                  ) : searchedUsers.length === 0 ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
+                      کاربری با این نام کاربری پیدا نشد.
+                    </Typography>
+                  ) : (
+                    searchedUsers.map((partner) => {
+                      const displayName = partner.name || partner.username;
+                      return (
+                        <ListItemButton
+                          key={partner.public_id || partner.username}
+                          onClick={() => handleStartChatWithUser(partner)}
+                          sx={{ px: 2, py: 1 }}
+                        >
+                          <ListItemAvatar>
+                            <Avatar
+                              src={cleanAvatar(partner.avatarUrl)}
+                              sx={{ bgcolor: BEIGE, color: NAVY, fontWeight: 700 }}
+                            >
+                              {displayName.trim()[0] || "ک"}
+                            </Avatar>
+                          </ListItemAvatar>
+                          <ListItemText
+                            primary={
+                              <Typography sx={{ fontWeight: 600, fontSize: 14, color: NAVY }} noWrap>
+                                {displayName}
+                              </Typography>
+                            }
+                            secondary={<bdi dir="ltr">@{partner.username}</bdi>}
+                          />
+                        </ListItemButton>
+                      );
+                    })
+                  )}
+                </Box>
               )}
             </Box>
           </Box>
