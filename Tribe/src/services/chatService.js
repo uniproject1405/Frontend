@@ -204,8 +204,14 @@ async function startConversation(recipientId, projectId, recipientInfo, projectI
     const p = c.other_participant;
     const userMatch =
       String(p?.id) === String(recipientId) ||
-      (recipientInfo?.username && p?.username && p.username.toLowerCase() === recipientInfo.username.toLowerCase()) ||
-      (typeof recipientId === "string" && p?.username && p.username.toLowerCase() === recipientId.toLowerCase());
+      (p?.public_id && String(p.public_id) === String(recipientId)) ||
+      (recipientInfo?.username &&
+        p?.username &&
+        p.username.toLowerCase() === recipientInfo.username.toLowerCase()) ||
+      (typeof recipientId === "string" &&
+        p?.username &&
+        p.username.toLowerCase() === recipientId.toLowerCase());
+
     if (!userMatch) return false;
     if (!projectId && !projectInfo?.title) return true;
     return (
