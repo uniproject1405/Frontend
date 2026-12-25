@@ -9,7 +9,7 @@ export default function TribeLogo({ height = 52 }) {
     <Box
       component="img"
       src={logoUrl}
-      alt="Tribe - Together, we learn better. We build better."
+      alt="Tribe"
       sx={{ height: { xs: height * 0.75, md: height }, width: 'auto', display: 'block' }}
     />
   );

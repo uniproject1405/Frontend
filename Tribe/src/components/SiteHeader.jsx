@@ -32,9 +32,9 @@ const BACK_BUBBLE = '#A4B5C4';
 const filled = { bgcolor: NAVY, textTransform: 'none', '&:hover': { bgcolor: '#0E2452' } };
 
 const NAV_PUBLIC = [
+  ['خانه', '/', true],
   ['کاوش پروژه‌ها', '/explore', false],
   ['تبادل مهارت', '/skill-swap', false],
-  ['یافتن افراد', null, false],
 ];
 
 const NAV_AUTH = [
@@ -182,7 +182,7 @@ export default function SiteHeader() {
   const { isAuthenticated } = useAuth();
   const [mobileNav, setMobileNav] = useState(null);
   const navItems = isAuthenticated
-    ? [NAV_PUBLIC[0], ...NAV_AUTH, NAV_PUBLIC[1], NAV_PUBLIC[2]]
+    ? [NAV_PUBLIC[0], NAV_PUBLIC[1], ...NAV_AUTH, NAV_PUBLIC[2]]
     : NAV_PUBLIC;
 
   return (
