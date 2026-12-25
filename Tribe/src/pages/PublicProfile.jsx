@@ -25,6 +25,9 @@ import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import Link from "@mui/material/Link";
 import { fetchPublicProfile } from "../services/profileService";
 
+import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
+import { useAuth } from "../hooks/useAuth.js";
+
 const COLORS = {
   navy: "#071739",
   blue: "#4B6382",
@@ -38,8 +41,11 @@ const COLORS = {
 export default function PublicProfile() {
   const { publicId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [profile, setProfile] = useState(null);
+  const isMe = user && profile && user.username === profile.username;
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -271,6 +277,38 @@ export default function PublicProfile() {
                   </Typography>
                 </Box>
               )}
+
+              {!isMe && (
+                <Box sx={{ mt: 2 }}>
+                  <Button
+                    variant="contained"
+                    startIcon={<ChatBubbleOutlineRoundedIcon />}
+                    onClick={() => {
+                      const params = new URLSearchParams({
+                        user: profile.public_id || publicId,
+                        userName: profile.name || profile.username,
+                      });
+                      navigate(`/chat?${params.toString()}`);
+                    }}
+                    sx={{
+                      bgcolor: COLORS.navy,
+                      color: "#fff",
+                      borderRadius: 3,
+                      px: 2.5,
+                      py: 0.9,
+                      fontWeight: 600,
+                      boxShadow: "none",
+                      "&:hover": {
+                        bgcolor: "#0E2452",
+                        boxShadow: "0 4px 12px rgba(7,23,57,0.18)",
+                      },
+                    }}
+                  >
+                    ارسال پیام
+                  </Button>
+                </Box>
+              )}
+              
             </Box>
           </Stack>
 
