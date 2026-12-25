@@ -469,3 +469,18 @@ export async function deleteMyAccount() {
     );
   }
 }
+
+export async function searchUsers(query) {
+  const clean = String(query || "").trim().replace(/^@/, "");
+  if (clean.length < 2) return [];
+  const data = await apiRequest(
+    `/api/users/explore/?search=${encodeURIComponent(clean)}`
+  );
+  const list = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.results)
+    ? data.results
+    : [];
+
+  return list.map((item) => normalizeBackendProfile(item, null));
+}
