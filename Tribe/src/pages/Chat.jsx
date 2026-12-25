@@ -143,6 +143,7 @@ export default function Chat() {
 
   const targetUserId = searchParams.get("user");
   const targetUserName = searchParams.get("userName");
+  const targetUsername = searchParams.get("username");
   const targetProjectId = searchParams.get("project");
   const targetProjectTitle = searchParams.get("projectTitle");
 
@@ -193,11 +194,11 @@ export default function Chat() {
     startOrGetConversation(
       targetUserId,
       targetProjectId,
-      targetUserName
+      targetUserName || targetUsername
         ? {
             id: targetUserId,
-            username: targetUserId,
-            display_name: targetUserName,
+            username: targetUsername || undefined,
+            display_name: targetUserName || targetUsername,
           }
         : null,
       targetProjectTitle
@@ -224,7 +225,8 @@ export default function Chat() {
     return () => {
       cancelled = true;
     };
-  }, [targetUserId, targetProjectId, targetUserName, targetProjectTitle]);
+    // ۳. targetUsername را به انتهای آرایه dependency هم اضافه کنید:
+  }, [targetUserId, targetProjectId, targetUserName, targetUsername, targetProjectTitle]);
 
   const activeConversation =
     conversations.find((c) => String(c.id) === String(activeConvId)) ||
