@@ -191,10 +191,13 @@ export default function Chat() {
       clearTimeout(timer);
     };
   }, [searchQuery, user?.username]);
-
+  
   useEffect(() => {
     if (!targetUserId) return;
     let cancelled = false;
+    setLoadingMessages(true);
+    setMessages([]);
+
     startOrGetConversation(
       targetUserId,
       targetProjectId,
