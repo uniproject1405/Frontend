@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
 import {
@@ -21,11 +20,10 @@ import LinkRoundedIcon from "@mui/icons-material/LinkRounded";
 import GitHubIcon from "@mui/icons-material/GitHub";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
+import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
 
 import Link from "@mui/material/Link";
 import { fetchPublicProfile } from "../services/profileService";
-
-import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
 import { useAuth } from "../hooks/useAuth.js";
 
 const COLORS = {
@@ -111,6 +109,10 @@ export default function PublicProfile() {
       fontSize: 25,
     },
   };
+
+  const hasMentoringInfo =
+    profile.availableToHelp?.enabled &&
+    (profile.mentoringSkills?.length > 0 || profile.helpTopics?.length > 0);
 
   return (
     <Box
@@ -291,25 +293,24 @@ export default function PublicProfile() {
                       });
                       navigate(`/chat?${params.toString()}`);
                     }}
-                  sx={{
-                    bgcolor: COLORS.navy,
-                    color: "#fff",
-                    borderRadius: 3,
-                    px: 2.5,
-                    py: 0.9,
-                    fontWeight: 600,
-                    boxShadow: "none",
-                    "&:hover": {
-                      bgcolor: "#0E2452",
-                      boxShadow: "0 4px 12px rgba(7,23,57,0.18)",
-                    },
-                  }}
-                >
-                  ارسال پیام
-                </Button>
-              </Box>
-            )}
-              
+                    sx={{
+                      bgcolor: COLORS.navy,
+                      color: "#fff",
+                      borderRadius: 3,
+                      px: 2.5,
+                      py: 0.9,
+                      fontWeight: 600,
+                      boxShadow: "none",
+                      "&:hover": {
+                        bgcolor: "#0E2452",
+                        boxShadow: "0 4px 12px rgba(7,23,57,0.18)",
+                      },
+                    }}
+                  >
+                    ارسال پیام
+                  </Button>
+                </Box>
+              )}
             </Box>
           </Stack>
 
@@ -340,81 +341,6 @@ export default function PublicProfile() {
             />
           </Dialog>
 
-          {/* Skills */}
-          {profile.skills?.length > 0 && (
-            <Box
-              sx={{
-                position: "relative",
-                py: 3,
-                borderTop: `1px solid ${COLORS.lightGray}`,
-              }}
-            >
-              <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-                <CodeRoundedIcon sx={sections.icon} />
-                <Typography sx={sections.heading}>
-                  مهارت‌ها
-                </Typography>
-              </Stack>
-
-              <Stack direction="row" flexWrap="wrap" gap={1}>
-                {profile.skills.map((skill) => (
-                  <Chip
-                    key={skill}
-                    label={skill}
-                    sx={{
-                      bgcolor: "#E9EEF3",
-                      color: COLORS.navy,
-                      fontWeight: 600,
-                      borderRadius: 3,
-                      px: 0.5,
-                      py: 2.2,
-                      "&:hover": {
-                        bgcolor: COLORS.lightGray,
-                      },
-                    }}
-                  />
-                ))}
-              </Stack>
-            </Box>
-          )}
-
-          {/* Additional information */}
-          {profile.additionalInformation?.trim() && (
-            <Box
-              sx={{
-                position: "relative",
-                py: 3,
-                borderTop: `1px solid ${COLORS.lightGray}`,
-              }}
-            >
-              <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-                <HandshakeRoundedIcon sx={{ ...sections.icon, color: COLORS.brown }} />
-                <Typography sx={sections.heading}>
-                  می‌توانم در این موارد کمک کنم
-                </Typography>
-              </Stack>
-
-              <Box
-                sx={{
-                  bgcolor: "#FAF6F1",
-                  borderRight: `3px solid ${COLORS.brown}`,
-                  borderRadius: 2,
-                  p: 2,
-                }}
-              >
-                <Typography
-                  sx={{
-                    color: COLORS.blue,
-                    lineHeight: 2.2,
-                    whiteSpace: "pre-wrap",
-                  }}
-                >
-                  {profile.additionalInformation}
-                </Typography>
-              </Box>
-            </Box>
-          )}
-
           {/* Bio */}
           {profile.bio && (
             <Box
@@ -440,6 +366,103 @@ export default function PublicProfile() {
               >
                 {profile.bio}
               </Typography>
+            </Box>
+          )}
+
+          {/* Skills */}
+          {profile.skills?.length > 0 && (
+            <Box
+              sx={{
+                position: "relative",
+                py: 3,
+                borderTop: `1px solid ${COLORS.lightGray}`,
+              }}
+            >
+              <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                <CodeRoundedIcon sx={sections.icon} />
+                <Typography sx={sections.heading}>
+                  مهارت‌ها و علایق
+                </Typography>
+              </Stack>
+
+              <Stack direction="row" flexWrap="wrap" gap={1}>
+                {profile.skills.map((skill) => (
+                  <Chip
+                    key={skill}
+                    label={skill}
+                    sx={{
+                      bgcolor: "#E9EEF3",
+                      color: COLORS.navy,
+                      fontWeight: 600,
+                      borderRadius: 3,
+                      px: 0.5,
+                      py: 2.2,
+                      "&:hover": {
+                        bgcolor: COLORS.lightGray,
+                      },
+                    }}
+                  />
+                ))}
+              </Stack>
+            </Box>
+          )}
+
+          {/* Mentoring & Help Topics */}
+          {hasMentoringInfo && (
+            <Box
+              sx={{
+                position: "relative",
+                py: 3,
+                borderTop: `1px solid ${COLORS.lightGray}`,
+              }}
+            >
+              <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+                <HandshakeRoundedIcon sx={{ ...sections.icon, color: COLORS.brown }} />
+                <Typography sx={sections.heading}>
+                  منتورینگ و تبادل مهارت
+                </Typography>
+              </Stack>
+
+              {profile.mentoringSkills?.length > 0 && (
+                <Stack direction="row" flexWrap="wrap" gap={1} mb={profile.helpTopics?.length > 0 ? 2 : 0}>
+                  {profile.mentoringSkills.map((skill) => (
+                    <Chip
+                      key={skill}
+                      label={skill}
+                      sx={{
+                        bgcolor: "#F8F1E9",
+                        color: COLORS.navy,
+                        border: `1px solid ${COLORS.beige}`,
+                        fontWeight: 600,
+                        borderRadius: 3,
+                        px: 0.5,
+                        py: 2.2,
+                      }}
+                    />
+                  ))}
+                </Stack>
+              )}
+
+              {profile.helpTopics?.length > 0 && (
+                <Box
+                  sx={{
+                    bgcolor: "#FAF6F1",
+                    borderRight: `3px solid ${COLORS.brown}`,
+                    borderRadius: 2,
+                    p: 2,
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      color: COLORS.blue,
+                      lineHeight: 2.2,
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    {profile.helpTopics.join("\n")}
+                  </Typography>
+                </Box>
+              )}
             </Box>
           )}
 
