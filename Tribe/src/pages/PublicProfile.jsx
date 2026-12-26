@@ -369,7 +369,7 @@ export default function PublicProfile() {
             </Box>
           )}
 
-          {/* Skills */}
+          {/* Skills & Skills Description */}
           {profile.skills?.length > 0 && (
             <Box
               sx={{
@@ -404,6 +404,28 @@ export default function PublicProfile() {
                   />
                 ))}
               </Stack>
+
+              {profile.skillsDescription?.trim() && (
+                <Box
+                  sx={{
+                    mt: 2,
+                    bgcolor: "#F8FAFC",
+                    borderRight: `3px solid ${COLORS.blue}`,
+                    borderRadius: 2,
+                    p: 2,
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      color: COLORS.blue,
+                      lineHeight: 2.2,
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    {profile.skillsDescription}
+                  </Typography>
+                </Box>
+              )}
             </Box>
           )}
 
