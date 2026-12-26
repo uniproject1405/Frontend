@@ -97,7 +97,9 @@ function normalizeBackendProfile(data, user) {
         : "",
     skills: Array.isArray(data?.skills) ? data.skills : [],
     mentoringSkills,
-    helpTopics: mentoringSkills,
+    helpTopics: data?.additional_information
+      ? String(data.additional_information).split("\n").filter(Boolean)
+      : [],
     links: {
       github: links.github || "",
       linkedin: links.linkedin || "",
@@ -109,7 +111,7 @@ function normalizeBackendProfile(data, user) {
     },
     availableToHelp: {
       enabled: Boolean(data?.open_to_mentoring),
-      note: data?.additional_information || "",
+      note: mentoringSkills.join("\n"),
     },
   };
 }
@@ -231,19 +233,11 @@ export async function saveMyProfile(values, previousProfile) {
     values.availableToHelp?.enabled
   );
 
-  const rawMentoring = (
-    Array.isArray(values.helpTopics) ? values.helpTopics : []
+  const nextMentoring = (
+    Array.isArray(values.mentoringSkills) ? values.mentoringSkills : []
   )
     .map((s) => String(s).trim())
     .filter(Boolean);
-
-  const nextMentoring = mentoringEnabled
-    ? (
-        rawMentoring.length > 0
-          ? rawMentoring
-          : cleanSkills.filter((s) => ENGLISH_SKILL_RE.test(s))
-      )
-    : rawMentoring;
 
   if (cleanName.length < 2) {
     throw new Error(
@@ -297,10 +291,12 @@ export async function saveMyProfile(values, previousProfile) {
     open_to_mentoring: mentoringEnabled,
 
     additional_information: (
-      values.availableToHelp?.note || ""
+      Array.isArray(values.helpTopics)
+        ? values.helpTopics.join("\n")
+        : String(values.helpTopics || "")
     )
       .trim()
-      .slice(0, 500),
+      .slice(0, 1000),
   };
 
   if (cleanUsername) {
@@ -456,6 +452,7 @@ export async function fetchPublicProfile(publicId) {
     );
   }
 }
+
 export async function deleteMyAccount() {
   try {
     await apiRequest("/api/users/account/delete/", {
