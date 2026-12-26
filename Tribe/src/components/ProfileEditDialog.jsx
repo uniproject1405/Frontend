@@ -20,6 +20,7 @@ const toForm = p => ({
   avatarUrl: p.avatarUrl || '',
   avatarFile: null,
   skills: Array.isArray(p.skills) ? p.skills : [],
+  skillsDescription: p.skillsDescription || '',
   mentoringSkills: Array.isArray(p.mentoringSkills) ? p.mentoringSkills : [],
   links: { github: '', linkedin: '', email: '', ...p.links },
   openToCollab: { enabled: false, note: '', ...p.openToCollab },
@@ -86,6 +87,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
         summary: form.summary.trim(),
         about: form.about.trim(),
         avatarFile: form.avatarFile || null,
+        skillsDescription: form.skillsDescription.trim(),
         mentoringSkills: form.mentoringSkills.map(s => s.trim()).filter(Boolean),
         links: Object.fromEntries(Object.entries(form.links).map(([k, v]) => [k, v.trim()])),
         openToCollab: { ...form.openToCollab, note: form.openToCollab.note.trim() },
@@ -165,6 +167,15 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
               renderInput={params => (
                 <TextField {...params} label="مهارت‌ها و علایق" helperText="بعد از نوشتن هر مورد Enter بزنید (حداکثر ۱۵ مورد)" />
               )}
+            />
+
+            <TextField
+              label="توضیحات مهارت‌ها و علایق (اختیاری)"
+              multiline
+              minRows={3}
+              value={form.skillsDescription}
+              onChange={e => set('skillsDescription', e.target.value)}
+              helperText="توضیحات تکمیلی درباره‌ی مهارت‌ها و علایق شما (در پابلیک پروفایل نمایش داده می‌شود)."
             />
 
             {/* Optional links */}
