@@ -35,6 +35,7 @@ const NAV_PUBLIC = [
   ['خانه', '/', true],
   ['کاوش پروژه‌ها', '/explore', false],
   ['تبادل مهارت', '/skill-swap', false],
+  ['قوانین و راهنما', '/terms', false],
 ];
 
 const NAV_AUTH = [
@@ -164,9 +165,8 @@ export default function SiteHeader() {
   const { isAuthenticated } = useAuth();
   const [mobileNav, setMobileNav] = useState(null);
   const navItems = isAuthenticated
-    ? [NAV_PUBLIC[0], NAV_PUBLIC[1], ...NAV_AUTH, NAV_PUBLIC[2]]
+    ? [...NAV_PUBLIC.slice(0, 2), ...NAV_AUTH, ...NAV_PUBLIC.slice(2)]
     : NAV_PUBLIC;
-
   return (
     <Box component="header" sx={{ bgcolor: '#fff', borderBottom: '1px solid #E3E8EF', position: 'sticky', top: 0, zIndex: 20 }}>
       <Container
