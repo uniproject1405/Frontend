@@ -148,7 +148,11 @@ export default function Chat() {
   const targetProjectTitle = searchParams.get("projectTitle");
 
   const activeConvId =
-    selectedConvId ?? (!isMobile && conversations.length > 0 ? conversations[0].id : null);
+    selectedConvId ??
+    (!targetUserId && !isMobile && conversations.length > 0
+      ? conversations[0].id
+      : null);
+
 
   useEffect(() => {
     fetchConversations().catch((err) => {
