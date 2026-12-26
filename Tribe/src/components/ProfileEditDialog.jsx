@@ -20,6 +20,7 @@ const toForm = p => ({
   avatarUrl: p.avatarUrl || '',
   avatarFile: null,
   skills: Array.isArray(p.skills) ? p.skills : [],
+  mentoringSkills: Array.isArray(p.mentoringSkills) ? p.mentoringSkills : [],
   links: { github: '', linkedin: '', email: '', ...p.links },
   openToCollab: { enabled: false, note: '', ...p.openToCollab },
   availableToHelp: { enabled: false, note: '', ...p.availableToHelp },
@@ -68,7 +69,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
 
     if (
       form.availableToHelp.enabled &&
-      !form.availableToHelp.note.trim()
+      form.mentoringSkills.length === 0
     ) {
       setSaveError('لطفاً حداقل یک مورد از زمینه‌هایی که می‌توانید کمک کنید وارد کنید.');
       return;
@@ -85,6 +86,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
         summary: form.summary.trim(),
         about: form.about.trim(),
         avatarFile: form.avatarFile || null,
+        mentoringSkills: form.mentoringSkills.map(s => s.trim()).filter(Boolean),
         links: Object.fromEntries(Object.entries(form.links).map(([k, v]) => [k, v.trim()])),
         openToCollab: { ...form.openToCollab, note: form.openToCollab.note.trim() },
         availableToHelp: { ...form.availableToHelp, note: form.availableToHelp.note.trim() },
@@ -165,15 +167,6 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
               )}
             />
 
-            <TextField
-              label="می‌توانم در این موارد کمک کنم"
-              multiline
-              minRows={3}
-              value={form.helpTopics}
-              onChange={e => set('helpTopics', e.target.value)}
-              helperText="هر مورد را در یک خط جدید بنویسید"
-            />
-
             {/* Optional links */}
             <Box>
               <Typography color={NAVY} sx={{ fontWeight: 700, mb: 1.5 }}>لینک‌ها (اختیاری)</Typography>
@@ -200,54 +193,61 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
               </Stack>
             </Box>
 
-            {/* Collaboration status */}
+            {/* Mentoring & Skill Swap */}
             <Box>
-              <Typography color={NAVY} sx={{ fontWeight: 700, mb: 1 }}>وضعیت همکاری</Typography>
+              <Typography color={NAVY} sx={{ fontWeight: 700, mb: 1 }}>منتورینگ و تبادل مهارت</Typography>
               <FormControlLabel
                 control={<Switch checked={form.availableToHelp.enabled} onChange={e => setIn('availableToHelp', 'enabled', e.target.checked)} />}
                 label="آماده‌ی کمک به دیگران هستم"
               />
-              <Autocomplete
-                multiple
-                freeSolo
-                options={[]}
-                value={
-                  form.availableToHelp.note
-                    ? form.availableToHelp.note.split('\n').filter(Boolean)
-                    : []
-                }
-                disabled={!form.availableToHelp.enabled}
-                onChange={(_, value) =>
-                  setIn(
-                    'availableToHelp',
-                    'note',
-                    [...new Set(value.map(v => v.trim()).filter(Boolean))].join('\n')
-                  )
-                }
-                renderValue={(value, getItemProps) =>
-                  value.map((option, index) => {
-                    const { key, ...itemProps } = getItemProps({ index });
-                    return (
-                      <Chip
-                        key={key}
-                        label={option}
-                        size="small"
-                        {...itemProps}
-                      />
-                    );
-                  })
-                }
-                renderInput={params => (
-                  <TextField
-                    {...params}
-                    fullWidth
-                    size="small"
-                    label="در چه زمینه‌هایی می‌توانم کمک کنم؟"
-                    placeholder="عبارت را وارد کنید و Enter بزنید"
-                    helperText="برای ثبت هر مورد Enter بزنید."
-                  />
-                )}
-              />
+              <Stack spacing={2} sx={{ mt: 1 }}>
+                <Autocomplete
+                  multiple
+                  freeSolo
+                  options={[]}
+                  value={form.mentoringSkills}
+                  disabled={!form.availableToHelp.enabled}
+                  onChange={(_, value) =>
+                    set(
+                      'mentoringSkills',
+                      [...new Set(value.map(v => v.trim()).filter(Boolean))]
+                    )
+                  }
+                  renderValue={(value, getItemProps) =>
+                    value.map((option, index) => {
+                      const { key, ...itemProps } = getItemProps({ index });
+                      return (
+                        <Chip
+                          key={key}
+                          label={option}
+                          size="small"
+                          {...itemProps}
+                        />
+                      );
+                    })
+                  }
+                  renderInput={params => (
+                    <TextField
+                      {...params}
+                      fullWidth
+                      size="small"
+                      label="در چه زمینه‌هایی می‌توانم کمک کنم؟"
+                      placeholder="عبارت را وارد کنید و Enter بزنید"
+                      helperText="برای ثبت هر مورد Enter بزنید."
+                    />
+                  )}
+                />
+
+                <TextField
+                  label="توضیحات تکمیلی منتورینگ (اختیاری)"
+                  multiline
+                  minRows={3}
+                  disabled={!form.availableToHelp.enabled}
+                  value={form.helpTopics}
+                  onChange={e => set('helpTopics', e.target.value)}
+                  helperText="هر مورد را در یک خط جدید بنویسید (در کارت تبادل مهارت نمایش داده می‌شود)."
+                />
+              </Stack>
             </Box>
 
             {saveError && <Alert severity="error">{saveError}</Alert>}
