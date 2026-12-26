@@ -120,43 +120,6 @@ export default function SiteInfoPage({ slug }) {
           </Card>
         ))}
       </Stack>
-
-      <Card
-        variant="outlined"
-        sx={{
-          mt: 3,
-          borderRadius: 3,
-          borderColor: BORDER,
-          p: { xs: 2.5, sm: 3 },
-          bgcolor: "#F8FAFC",
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 2,
-        }}
-      >
-        <Box>
-          <Typography sx={{ fontWeight: 700, color: NAVY }}>پیشنهاد یا پرسشی دارید؟</Typography>
-          <Typography variant="body2" color="text.secondary">
-            پیام شما مستقیماً در پایگاه‌داده سامانه ثبت و بررسی می‌شود.
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={1.5}>
-          <Button
-            component={RouterLink}
-            to="/feedback"
-            variant="contained"
-            startIcon={<ForumOutlinedIcon />}
-            sx={{ bgcolor: NAVY, "&:hover": { bgcolor: "#0E2452" } }}
-          >
-            ارسال بازخورد
-          </Button>
-          <Button component={RouterLink} to="/explore" variant="outlined">
-            کاوش پروژه‌ها
-          </Button>
-        </Stack>
-      </Card>
     </Box>
   );
 }
