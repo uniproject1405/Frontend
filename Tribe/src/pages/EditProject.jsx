@@ -25,6 +25,7 @@ import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ProjectImage, ProjectImagePicker, ProjectTypeField } from "../components/ProjectImage";
 import PageBackNav from "../components/PageBackNav";
+import { validateCustomProjectType } from "../utils/projectTypes";
 
 import {
   deleteProject,
@@ -43,6 +44,7 @@ function EditProject() {
 
   const [formData, setFormData] = useState({
     project_type: "",
+    custom_project_type: "",
     title: "",
     goal: "",
     description: "",
@@ -77,6 +79,7 @@ function EditProject() {
         setImage(undefined);
         setFormData({
           project_type: project.project_type || "",
+          custom_project_type: project.custom_project_type || "",
           title: project.title ?? "",
           goal: project.goal ?? "",
           description: project.description ?? "",
@@ -164,6 +167,8 @@ function EditProject() {
     }
 
     const nextErrors = {};
+    const categoryError = validateCustomProjectType(formData.project_type, formData.custom_project_type);
+    if (categoryError) nextErrors.custom_project_type = categoryError;
 
     if (!formData.title.trim()) {
       nextErrors.title = "وارد کردن عنوان پروژه الزامی است.";
@@ -201,7 +206,7 @@ function EditProject() {
     try {
       await updateProject(projectId, {
         ...formData,
-        ...(coverProject?.project_type === "other" && formData.project_type !== "other" ? { custom_project_type: "" } : {}),
+        custom_project_type: formData.project_type === "other" ? formData.custom_project_type.trim() : "",
         image,
         capacity,
         requiredSkills: finalSkills,
@@ -303,7 +308,7 @@ function EditProject() {
               </Stack>
 
               <ProjectTypeField value={formData.project_type} onChange={handleChange}
-                disabled={saving || deleting} custom={coverProject?.custom_project_type} />
+                disabled={saving || deleting} custom={formData.custom_project_type} error={errors.custom_project_type} />
               <ProjectImagePicker existingCover={coverProject?.cover_id} title={formData.title} value={image} existing={existingImage} onChange={setImage} disabled={saving || deleting} />
 
               <TextField

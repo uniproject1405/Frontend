@@ -12,10 +12,12 @@ import NetworkTrustSection from "../components/NetworkTrustSection";
 import LatestProjects from "../components/LatestProjects";
 import ProjectCallout from "../components/ProjectCallout";
 import HowTribeWorks from "../components/HowTribeWorks";
+import MobileCardCarousel from "../components/MobileCardCarousel";
 import heroNetworkImage from "../assets/tribe-home-hero-network.jpg";
 import { useAuth } from "../hooks/useAuth.js";
 import { getPublicStats } from "../services/siteService";
 import { fa } from "../utils/fa";
+import { exploreTypeUrl, PERSONAL_AND_OTHER } from "../utils/projectTypes";
 
 const EMPTY_STATS = {
   open_projects: 0,
@@ -637,48 +639,50 @@ export default function Home() {
           </Button>
         </Box>
 
-        <Box
-          dir="rtl"
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, minmax(0, 1fr))",
-              lg: "repeat(4, minmax(0, 1fr))",
-            },
-            gap: { xs: 2, md: 2.5 },
+        <MobileCardCarousel
+          id="home-category-carousel"
+          labelledBy="category-section-title"
+          columns={{
+            xs: "none",
+            sm: "repeat(2, minmax(0, 1fr))",
+            lg: "repeat(4, minmax(0, 1fr))",
           }}
+          gap={{ xs: 2, md: 2.5 }}
         >
           {[
             {
+              type: "startup",
               title: "استارتاپ و محصول",
               description: "پیش از ساخت، شکل محصول را مشخص کنید. رابط‌ها، مسیرهای کاربری و جزئیاتی که تجربه‌ای بهتر می‌سازند.",
               members: `${fa(types.startup || 0)} پروژه`,
               Icon: DesignServicesOutlinedIcon,
             },
             {
+              type: "learning",
               title: "یادگیری و مهارت",
               description: "با افرادی همراه شوید که به کیفیت اهمیت می‌دهند و در کنار هم مهارت‌ها و نرم‌افزارهای واقعی می‌سازند.",
               members: `${fa(types.learning || 0)} پروژه`,
               Icon: CodeRoundedIcon,
             },
             {
+              type: "research",
               title: "پژوهش و تحلیل",
               description: "واقعیت را کشف کنید و به آن شکل بدهید؛ از پژوهش و بررسی مسئله تا طراحی راه‌حل‌های مستند.",
               members: `${fa(types.research || 0)} پروژه`,
               Icon: TravelExploreRoundedIcon,
             },
             {
+              type: PERSONAL_AND_OTHER,
               title: "پروژه‌های شخصی و سایر",
               description: "ایده‌ها را به حرکت تبدیل کنید؛ پروژه‌های خلاقانه، شخصی و بین‌رشته‌ای برای جذب اولین هم‌مسیرها.",
               members: `${fa((types.personal || 0) + (types.other || 0))} پروژه`,
               Icon: TrendingUpRoundedIcon,
             },
-          ].map(({ title, description, members, Icon }) => (
+          ].map(({ type, title, description, members, Icon }) => (
             <Box
               key={title}
               component={Link}
-              to="/explore"
+              to={exploreTypeUrl(type)}
               dir="rtl"
               sx={{
                 minHeight: { xs: 225, md: 285 },
@@ -771,7 +775,7 @@ export default function Home() {
               </Box>
             </Box>
           ))}
-        </Box>
+        </MobileCardCarousel>
       </Box>
 
       {/* Project carousel — after the category cards */}
