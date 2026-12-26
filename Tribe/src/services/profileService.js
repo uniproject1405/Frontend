@@ -64,6 +64,7 @@ function emptyApiProfile(user, exists = false) {
     about: "",
     avatarUrl: "",
     skills: [],
+    skillsDescription: "",
     mentoringSkills: [],
     helpTopics: [],
     links: {
@@ -96,6 +97,7 @@ function normalizeBackendProfile(data, user) {
         ? data.avatar
         : "",
     skills: Array.isArray(data?.skills) ? data.skills : [],
+    skillsDescription: data?.skills_description || "",
     mentoringSkills,
     helpTopics: data?.additional_information
       ? String(data.additional_information).split("\n").filter(Boolean)
@@ -271,6 +273,9 @@ export async function saveMyProfile(values, previousProfile) {
       .slice(0, 300),
 
     skills: cleanSkills,
+    skills_description: (values.skillsDescription || "")
+      .trim()
+      .slice(0, 1000),
 
     contact_links: {
       email: (values.links?.email || "").trim(),
