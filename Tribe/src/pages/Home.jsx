@@ -12,6 +12,7 @@ import NetworkTrustSection from "../components/NetworkTrustSection";
 import LatestProjects from "../components/LatestProjects";
 import ProjectCallout from "../components/ProjectCallout";
 import HowTribeWorks from "../components/HowTribeWorks";
+import MobileCardCarousel from "../components/MobileCardCarousel";
 import heroNetworkImage from "../assets/tribe-home-hero-network.jpg";
 import { useAuth } from "../hooks/useAuth.js";
 import { getPublicStats } from "../services/siteService";
@@ -638,17 +639,15 @@ export default function Home() {
           </Button>
         </Box>
 
-        <Box
-          dir="rtl"
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, minmax(0, 1fr))",
-              lg: "repeat(4, minmax(0, 1fr))",
-            },
-            gap: { xs: 2, md: 2.5 },
+        <MobileCardCarousel
+          id="home-category-carousel"
+          labelledBy="category-section-title"
+          columns={{
+            xs: "none",
+            sm: "repeat(2, minmax(0, 1fr))",
+            lg: "repeat(4, minmax(0, 1fr))",
           }}
+          gap={{ xs: 2, md: 2.5 }}
         >
           {[
             {
@@ -776,7 +775,7 @@ export default function Home() {
               </Box>
             </Box>
           ))}
-        </Box>
+        </MobileCardCarousel>
       </Box>
 
       {/* Project carousel — after the category cards */}

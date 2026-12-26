@@ -1,4 +1,5 @@
 import { Box, Typography } from "@mui/material";
+import MobileCardCarousel from "./MobileCardCarousel";
 
 const steps = [
   {
@@ -77,16 +78,15 @@ export default function HowTribeWorks() {
         </Typography>
       </Box>
 
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            sm: "repeat(2, minmax(0, 1fr))",
-            md: "repeat(3, minmax(0, 1fr))",
-          },
-          gap: { xs: 2, md: 3 },
+      <MobileCardCarousel
+        id="how-tribe-works-carousel"
+        labelledBy="how-tribe-works-title"
+        columns={{
+          xs: "none",
+          sm: "repeat(2, minmax(0, 1fr))",
+          md: "repeat(3, minmax(0, 1fr))",
         }}
+        gap={{ xs: 2, md: 3 }}
       >
         {steps.map((step) => (
           <Box
@@ -153,7 +153,7 @@ export default function HowTribeWorks() {
             </Typography>
           </Box>
         ))}
-      </Box>
+      </MobileCardCarousel>
     </Box>
   );
 }
