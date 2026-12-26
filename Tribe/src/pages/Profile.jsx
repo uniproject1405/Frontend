@@ -96,7 +96,6 @@ function StatusBadge({ children, color }) {
   );
 }
 
-const BADGE_COLLAB = '#E3E8F0';
 const BADGE_HELP = '#F1E6D8';
 
 function ProjectsSection({ title, projects }) {
@@ -495,79 +494,53 @@ export default function Profile() {
             </Stack>
 
             <Stack spacing={3} sx={{ minWidth: 0 }}>
-              <Section title="بیایید با هم بسازیم یا یاد بگیریم.">
-                {!p.openToCollab.enabled &&
-                !p.availableToHelp.enabled ? (
+              <Section title="می‌توانم در این موارد کمک کنم:">
+                {!p.availableToHelp.enabled ? (
                   <Typography color="text.secondary">
                     وضعیت همکاری شما خاموش است. از «ویرایش پروفایل»
                     می‌توانید آن را فعال کنید.
                   </Typography>
                 ) : (
-                  <Stack spacing={2.5} sx={{ alignItems: 'flex-start' }}>
-                    {p.availableToHelp.enabled && (
-                      <Box>
-                        <StatusBadge color={BADGE_HELP}>
-                          آماده‌ی کمک به دیگران
-                        </StatusBadge>
+                  <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
+                    <StatusBadge color={BADGE_HELP}>
+                      آماده‌ی کمک به دیگران
+                    </StatusBadge>
 
-                        {p.availableToHelp.note && (
-                          <Stack
-                            direction="row"
-                            spacing={1}
-                            useFlexGap
-                            flexWrap="wrap"
-                            sx={{ mt: 1.25 }}
-                          >
-                            {p.availableToHelp.note
-                              .split('\n')
-                              .filter(Boolean)
-                              .map((topic, index) => (
-                                <Chip
-                                  key={index}
-                                  label={topic}
-                                  size="small"
-                                  variant="outlined"
-                                  sx={{
-                                    borderColor: BEIGE,
-                                    color: NAVY,
-                                    borderRadius: 2,
-                                  }}
-                                />
-                              ))}
-                          </Stack>
-                        )}
-                      </Box>
+                    {p.mentoringSkills?.length > 0 && (
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        useFlexGap
+                        flexWrap="wrap"
+                      >
+                        {p.mentoringSkills.map((skill, index) => (
+                          <Chip
+                            key={index}
+                            label={skill}
+                            size="small"
+                            variant="outlined"
+                            sx={{
+                              borderColor: BEIGE,
+                              color: NAVY,
+                              borderRadius: 2,
+                            }}
+                          />
+                        ))}
+                      </Stack>
+                    )}
+
+                    {p.helpTopics?.length > 0 && (
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ whiteSpace: 'pre-line', lineHeight: 2 }}
+                      >
+                        {p.helpTopics.join('\n')}
+                      </Typography>
                     )}
                   </Stack>
                 )}
               </Section>
-
-              {p.helpTopics.length > 0 && (
-                <Section title="می‌توانم در این موارد کمک کنم...">
-                  <Box
-                    component="ul"
-                    sx={{
-                      m: 0,
-                      pl: 0,
-                      pr: 2.5,
-                      color: 'text.secondary',
-                      lineHeight: 2.2,
-                    }}
-                  >
-                    {p.helpTopics.map(topic => (
-                      <li key={topic}>{topic}</li>
-                    ))}
-                  </Box>
-
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ mt: 2 }}
-                  >
-                    یک سؤال دقیق، بهترین نقطه‌ی شروع است.
-                  </Typography>
-                </Section>
-              )}
 
               <Box
                 sx={{
