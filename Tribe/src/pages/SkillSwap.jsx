@@ -671,6 +671,16 @@ export default function SkillSwap() {
                         <Chip key={s} size="small" label={s} sx={{ bgcolor: "#F0F3F8", color: BLUE }} />
                       ))}
                     </Stack>
+
+                    {selectedPerson.additional_information && (
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ mt: 1.5, lineHeight: 1.8, whiteSpace: "pre-line" }}
+                      >
+                        {selectedPerson.additional_information}
+                      </Typography>
+                    )}
                   </Box>
                 )}
                 {selectedPerson.learning_needs?.length > 0 && (
@@ -687,11 +697,6 @@ export default function SkillSwap() {
                       ))}
                     </Stack>
                   </Box>
-                )}
-                {selectedPerson.additional_information && (
-                  <Typography variant="body2" color="text.secondary">
-                    توضیحات تکمیلی: {selectedPerson.additional_information}
-                  </Typography>
                 )}
               </Stack>
             </DialogContent>
