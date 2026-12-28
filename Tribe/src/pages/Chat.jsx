@@ -693,6 +693,7 @@ export default function Chat() {
                       گفت‌وگویی یافت نشد
                     </Typography>
                   </Box>
+                )}
                 filteredConversations.map((conv) => {
                   const isSelected = String(conv.id) === String(activeConvId);
                   const convIsGroup = Boolean(conv.is_group);
