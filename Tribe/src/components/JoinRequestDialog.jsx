@@ -1,94 +1,85 @@
-import { Box, Button, Stack, Typography } from '@mui/material';
-import CheckIcon from '@mui/icons-material/Check';
-import { timeAgo } from '../utils/timeAgo';
-import { useNavigate } from "react-router";
-const NAVY = '#071739';
+import { ProjectImage } from "./ProjectImage";
+import { useState } from "react";
+import { Link as RouterLink } from "react-router";
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from "@mui/material";
 
-// One applicant. Pending → reject/accept buttons; decided → the outcome label.
-export default function JoinRequestCard({ request, busy, canAccept, isActiveMember, onDecide, onRemoveMember }) {
-  const navigate = useNavigate();
-  const { name, role, appliedAt, skills, message, status, applicantPublicId } = request;
+import { createJoinRequest } from "../services/membershipService";
+import { fa } from "../utils/fa";
+
+const MAX = 300;
+
+function JoinRequestDialog({ project, open, onClose, onSent }) {
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [needsProfile, setNeedsProfile] = useState(false);
+
+  function handleClose() {
+    if (sending) return;
+    setMessage("");
+    setError("");
+    setNeedsProfile(false);
+    onClose();
+  }
+
+  async function send() {
+    if (sending) return;
+    setSending(true);
+    setError("");
+    setNeedsProfile(false);
+    try {
+      await createJoinRequest(project.id, message);
+      setMessage("");
+      setError("");
+      setNeedsProfile(false);
+      onSent();
+    } catch (e) {
+      setError(e.message || "ارسال درخواست انجام نشد. لطفاً دوباره تلاش کنید.");
+      setNeedsProfile(Boolean(e?.profileIncomplete));
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
-    <Box component="article" sx={{ bgcolor: '#fff', border: '1px solid #E3E8EF', borderRadius: 3, p: 3 }}>
-      <Typography variant="h6" color={NAVY} sx={{ fontWeight: 700, lineHeight: 1.5 }}>
-        <bdi dir={String(name || '').startsWith('@') ? 'ltr' : 'auto'}>{name}</bdi>
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-        <bdi dir={String(role || '').startsWith('@') ? 'ltr' : 'auto'}>{role}</bdi>، {timeAgo(appliedAt)} درخواست داد
-      </Typography>
-      {applicantPublicId && (
-        <Button
-          size="small"
-          variant="text"
-          onClick={() => navigate(`/users/${applicantPublicId}/profile`)}
-          sx={{ mt: 1 }}
-        >
-          مشاهده پروفایل
-        </Button>
-      )}
-
-      {skills.length > 0 && (
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1.75 }}>
-          {skills.map(s => (
-            <Box key={s} component="span" sx={{ px: 1.5, py: 0.5, borderRadius: 1.5, fontSize: 13, bgcolor: '#F0F3F8', color: '#4B6382' }}>
-              {s}
-            </Box>
-          ))}
-        </Stack>
-      )}
-
-      <Typography color="text.secondary" sx={{ lineHeight: 2, mt: 2, whiteSpace: 'pre-line' }}>{message}</Typography>
-
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", justifyContent: "flex-end", mt: 2.5, minHeight: 40 }}>
-        {status === 'pending' ? (
-          <>
-            {!canAccept && (
-              <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
-                ظرفیت تیم تکمیل شده است.
-              </Typography>
-            )}
-            <Button
-              variant="outlined"
-              disabled={busy}
-              onClick={() => onDecide(request, 'rejected')}
-              sx={{ color: NAVY, borderColor: '#CDD5DB', px: 2.5, '&:hover': { borderColor: NAVY, bgcolor: '#F4F6F8' } }}
-            >
-              رد کردن
-            </Button>
-            <Button
-              variant="contained"
-              disabled={busy || !canAccept}
-              onClick={() => onDecide(request, 'accepted')}
-              sx={{ bgcolor: NAVY, px: 2.5, '&:hover': { bgcolor: '#0E2452' } }}
-            >
-              {busy ? 'در حال ثبت...' : 'پذیرفتن'}
-            </Button>
-          </>
-        ) : (
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", color: NAVY, fontWeight: 700, fontSize: 14 }}>
-              {status === 'accepted' && isActiveMember && <CheckIcon sx={{ fontSize: 18 }} />}
-              <span>
-                {status === 'accepted'
-                  ? (isActiveMember ? 'پذیرفته شد' : 'از تیم خارج شده')
-                  : 'رد شد'}
-              </span>
-            </Stack>
-            {status === 'accepted' && isActiveMember && applicantPublicId && onRemoveMember && (
-              <Button
-                size="small"
-                color="error"
-                variant="outlined"
-                disabled={busy}
-                onClick={() => onRemoveMember(request)}
-              >
-                حذف از تیم
-              </Button>
-            )}
-          </Stack>
+    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
+      <DialogTitle sx={{ fontWeight: 700 }}>پیوستن به {project.title}</DialogTitle>
+      <DialogContent>
+        <ProjectImage project={project} src={project.image} title={project.title} sx={{ height: 140, mb: 2 }} />
+        <DialogContentText sx={{ mb: 1 }}>مالک پروژه درخواست شما را بررسی می‌کند.</DialogContentText>
+        {error && (
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            action={
+              needsProfile ? (
+                <Button color="inherit" size="small" component={RouterLink} to="/profile">
+                  تکمیل پروفایل
+                </Button>
+              ) : null
+            }
+          >
+            {error}
+          </Alert>
         )}
-      </Stack>
-    </Box>
+        <TextField
+          autoFocus
+          fullWidth
+          multiline
+          minRows={3}
+          margin="dense"
+          placeholder="یک پیام کوتاه بنویسید (اختیاری)"
+          value={message}
+          onChange={(e) => setMessage(e.target.value.slice(0, MAX))}
+          helperText={message.length > 240 ? `${fa(message.length)}/${fa(MAX)}` : " "}
+        />
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button onClick={handleClose} disabled={sending}>انصراف</Button>
+        <Button variant="contained" onClick={send} disabled={sending}>ارسال درخواست</Button>
+      </DialogActions>
+    </Dialog>
   );
 }
+
+export default JoinRequestDialog;
