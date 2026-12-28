@@ -694,7 +694,7 @@ export default function Chat() {
                     </Typography>
                   </Box>
                 )}
-                filteredConversations.map((conv) => {
+                {filteredConversations.map((conv) => {
                   const isSelected = String(conv.id) === String(activeConvId);
                   const convIsGroup = Boolean(conv.is_group);
                   const convPending = convIsGroup && !conv.is_member && Boolean(conv.my_invitation);
