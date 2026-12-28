@@ -819,8 +819,7 @@ export default function Chat() {
                       </Stack>
                     </Box>
                   );
-                })
-              )}
+                })}
               {searchQuery.trim().length >= 2 && (searchingUsers || searchedUsers.length > 0) && (
                 <Box sx={{ borderTop: filteredConversations.length > 0 ? `1px solid ${BORDER}` : "none", pt: 1 }}>
                   <Typography
