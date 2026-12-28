@@ -171,8 +171,14 @@ export default function Chat() {
       try {
         const list = await searchUsers(q);
         if (!cancelled) {
+          const needle = q.toLowerCase();
           setSearchedUsers(
-            list.filter((p) => p.username && p.username !== user?.username)
+            list.filter(
+              (p) =>
+                p.username &&
+                p.username !== user?.username &&
+                p.username.toLowerCase().includes(needle)
+            )
           );
         }
       } catch {
@@ -677,16 +683,16 @@ export default function Chat() {
             </Box>
 
             <Box sx={{ flex: 1, overflowY: "auto" }}>
-              {filteredConversations.length === 0 ? (
-                <Box sx={{ textAlign: "center", py: 6, px: 2 }}>
-                  <Box sx={{ color: MUTED, opacity: 0.6, mb: 1, display: "flex", justifyContent: "center" }}>
-                    <ChatBubbleIcon size={40} />
+              {filteredConversations.length === 0 &&
+                (searchQuery.trim().length < 2 || (!searchingUsers && searchedUsers.length === 0)) && (
+                  <Box sx={{ textAlign: "center", py: 6, px: 2 }}>
+                    <Box sx={{ color: MUTED, opacity: 0.6, mb: 1, display: "flex", justifyContent: "center" }}>
+                      <ChatBubbleIcon size={40} />
+                    </Box>
+                    <Typography variant="body2" color="text.secondary">
+                      گفت‌وگویی یافت نشد
+                    </Typography>
                   </Box>
-                  <Typography variant="body2" color="text.secondary">
-                    گفت‌وگویی یافت نشد
-                  </Typography>
-                </Box>
-              ) : (
                 filteredConversations.map((conv) => {
                   const isSelected = String(conv.id) === String(activeConvId);
                   const convIsGroup = Boolean(conv.is_group);
@@ -814,9 +820,8 @@ export default function Chat() {
                   );
                 })
               )}
-
-              {searchQuery.trim().length >= 2 && (
-                <Box sx={{ borderTop: `1px solid ${BORDER}`, pt: 1 }}>
+              {searchQuery.trim().length >= 2 && (searchingUsers || searchedUsers.length > 0) && (
+                <Box sx={{ borderTop: filteredConversations.length > 0 ? `1px solid ${BORDER}` : "none", pt: 1 }}>
                   <Typography
                     variant="caption"
                     sx={{ px: 2, py: 0.5, display: "block", color: MUTED, fontWeight: 700 }}
@@ -827,10 +832,6 @@ export default function Chat() {
                   {searchingUsers ? (
                     <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
                       در حال جست‌وجو...
-                    </Typography>
-                  ) : searchedUsers.length === 0 ? (
-                    <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
-                      کاربری با این نام کاربری پیدا نشد.
                     </Typography>
                   ) : (
                     searchedUsers.map((partner) => {
