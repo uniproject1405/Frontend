@@ -660,7 +660,7 @@ export default function Chat() {
               <TextField
                 size="small"
                 fullWidth
-                placeholder="جست‌وجوی گفت‌وگو یا @یوزرنیم..."
+                placeholder="جست‌وجوی گفت‌وگو یا نام کاربری"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 slotProps={{
